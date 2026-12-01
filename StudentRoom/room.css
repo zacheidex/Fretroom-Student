@@ -1,0 +1,43 @@
+#screenMode {background:transparent;color:var(--forest);padding:10px 14px;border:1px solid var(--line);border-radius:24px;font-size:13px}
+header .brand {margin-right:auto}
+#headerLabel {margin:0 14px}
+#roomWave {width:100%;height:46px;display:block;color:var(--forest);margin:8px 0}
+#roomWave[hidden],#screenMode[hidden]{display:none}
+@media(min-width:850px) {
+ body {--room-width:1320px}
+ header {max-width:var(--room-width);padding:18px 32px;border-bottom:1px solid var(--line)}
+ header .brand {font-size:33px}
+ main {max-width:var(--room-width);padding:0 32px 70px}
+ nav {position:static;justify-content:center;padding:0;border:0;background:transparent;gap:6px;margin-right:auto}
+ nav button {flex:none;width:auto;padding:6px 16px;display:flex;flex-direction:row;align-items:center;gap:8px;border-radius:30px}
+ nav button[aria-current] {background:var(--sage)}
+ nav svg {width:18px;height:18px}nav span {font-size:14px}
+ #headerLabel {display:none}
+ .heading h1 {font-size:38px}
+ #recordTab {display:grid;grid-template-columns:minmax(290px,.8fr) minmax(480px,1.65fr);gap:0 30px;align-items:start}
+ #recordTab>.heading {grid-column:1/-1;margin:24px 0 16px}
+ #recordTab>.heading .muted {display:none}
+ #takeCard {grid-column:1;grid-row:2}
+ .recorder {grid-column:1;grid-row:3}
+ .recorder .record-time {font-size:31px}
+ #feedback {grid-column:2;grid-row:2/span 4}
+ #feedback>.heading {margin:0 0 7px}
+ #feedback>.heading h2 {font:28px Georgia,serif}
+ #teacherCards {display:grid;grid-template-columns:1fr 1fr;padding:0 15px;column-gap:20px}
+ #teacherCards .teacher-tip {padding:13px 0;border:0}
+ #teacherCards .teacher-tip:nth-child(n+3){border-top:1px solid var(--line)}
+ #teacherCards .headshot {width:58px;height:58px}
+ #teacherCards .faculty-heading h4 {font-size:21px}
+ #teacherCards .observation,#categories dd,#exercisePlan p {font-size:16px}
+ .review-jumps {margin:4px 0 14px;gap:7px}
+ .review-jumps button {text-decoration:none;border-radius:20px;min-height:38px;padding:6px 14px;border:1px solid var(--line);font-size:14px}
+ .review-jumps button[aria-pressed=true] {background:var(--forest);color:white;border-color:var(--forest)}
+ .review-section:not(.active-section) {display:none}
+ #recordTab>.privacy {grid-column:1;grid-row:4}
+ #recordTab:has(#takeCard[hidden]) .recorder {grid-row:2}
+ #practiceTab,#tunerTab {max-width:640px;margin:20px auto}
+ .notice {position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:3;max-width:650px}
+}
+@media(max-width:849px){#screenMode{display:none}.review-jumps button{min-height:44px}}
+
+#studioAddress {width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 12px}

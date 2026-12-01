@@ -1,0 +1,129 @@
+{
+  "audio_sha256": "f96710019616c41c2c445f57359263d271809d40b8cff749942430c38f409c41",
+  "duration": 24.0,
+  "facts": {
+    "status": "analyzed",
+    "recording": {
+      "peak_dbfs": -11.4,
+      "rms_dbfs": -31.2,
+      "clipped_percent": 0.0
+    },
+    "melody": {
+      "status": "recognized",
+      "transposition_semitones": 2,
+      "matched_notes": 39,
+      "reference_notes": 40
+    },
+    "timing": {
+      "estimated_bpm": 106,
+      "typical_gap_ms": 190
+    },
+    "moments": [
+      {
+        "time": 21.08,
+        "end": 21.71,
+        "label": "Longer space between plucks",
+        "gap_ms": 629,
+        "detail": "Listen back: this may be a pause, rubato, or a pluck the detector missed."
+      },
+      {
+        "time": 1.25,
+        "end": 1.64,
+        "label": "Longer space between plucks",
+        "gap_ms": 389,
+        "detail": "Listen back: this may be a pause, rubato, or a pluck the detector missed."
+      },
+      {
+        "time": 19.94,
+        "end": 20.33,
+        "label": "Longer space between plucks",
+        "gap_ms": 389,
+        "detail": "Listen back: this may be a pause, rubato, or a pluck the detector missed."
+      }
+    ]
+  },
+  "teachers": {
+    "jun": {
+      "source": "local",
+      "teacher_id": "jun",
+      "teacher_name": "Jun Park",
+      "teacher_focus": "Pitch & clarity",
+      "simulated": true,
+      "headline": "Pitch & clarity",
+      "observation": "The melody estimate matched 39 of 40 reference notes in the opening.",
+      "listening_point": {
+        "time": 2.21,
+        "label": "Melody · C♯5 to B4"
+      },
+      "practice": [
+        "Replay the first highlighted moment and decide whether the space or note was intentional.",
+        "Play two adjacent melody notes slowly, confirming each pitch before connecting them.",
+        "Repeat at a comfortable slower pulse, keeping the melody clear, then record another take."
+      ],
+      "caveat": "These are detector estimates; use your ears to confirm each highlighted moment."
+    },
+    "maya": {
+      "source": "local",
+      "teacher_id": "maya",
+      "teacher_name": "Maya Reyes",
+      "teacher_focus": "Rhythm & groove",
+      "simulated": true,
+      "headline": "Rhythm & groove",
+      "observation": "The typical space between detected plucks was 190 ms. Count three plucks per beat as you replay the opening.",
+      "listening_point": {
+        "time": 21.08,
+        "end": 21.71,
+        "label": "Longer space between plucks",
+        "gap_ms": 629,
+        "detail": "Listen back: this may be a pause, rubato, or a pluck the detector missed."
+      },
+      "practice": [
+        "Replay the first highlighted moment and decide whether the space or note was intentional.",
+        "Count one-and-a, two-and-a, three-and-a while playing two bars at a comfortable tempo.",
+        "Repeat at a comfortable slower pulse, keeping the melody clear, then record another take."
+      ],
+      "caveat": "These are detector estimates; use your ears to confirm each highlighted moment."
+    },
+    "theo": {
+      "source": "local",
+      "teacher_id": "theo",
+      "teacher_name": "Theo Brooks",
+      "teacher_focus": "Touch & phrasing",
+      "simulated": true,
+      "headline": "Touch & phrasing",
+      "observation": "At 21.1s the detector measured 629 ms between attacks. Listen for whether that space feels like a phrase ending.",
+      "listening_point": {
+        "time": 21.08,
+        "end": 21.71,
+        "label": "Longer space between plucks",
+        "gap_ms": 629,
+        "detail": "Listen back: this may be a pause, rubato, or a pluck the detector missed."
+      },
+      "practice": [
+        "Replay the first highlighted moment and decide whether the space or note was intentional.",
+        "Play the melody alone in a two-bar phrase, choosing where it should rise and settle.",
+        "Repeat at a comfortable slower pulse, keeping the melody clear, then record another take."
+      ],
+      "caveat": "These are detector estimates; use your ears to confirm each highlighted moment."
+    },
+    "sora": {
+      "source": "local",
+      "teacher_id": "sora",
+      "teacher_name": "Sora Han",
+      "teacher_focus": "Melody by ear",
+      "simulated": true,
+      "headline": "Melody by ear",
+      "observation": "At 2.2s the matched melody moves from C♯5 to B4. Sing that interval, then find it on the guitar.",
+      "listening_point": {
+        "time": 2.21,
+        "label": "Melody · C♯5 to B4"
+      },
+      "practice": [
+        "Replay the first highlighted moment and decide whether the space or note was intentional.",
+        "Sing the first three melody notes from memory, then find and play them on the guitar.",
+        "Repeat at a comfortable slower pulse, keeping the melody clear, then record another take."
+      ],
+      "caveat": "These are detector estimates; use your ears to confirm each highlighted moment."
+    }
+  }
+}

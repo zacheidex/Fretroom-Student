@@ -1,0 +1,59 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Fretroom"
+          }
+        }
+      }
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "GuitarTeacherTwin"
+          }
+        }
+      }
+    },
+    "Fretroom Course" : {
+
+    },
+    "Fretroom Practice Review" : {
+
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fretroom listens to your guitar to tune strings, recognize chords, and give pitch, timing, and accent feedback."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fretroom은 마이크로 기타 연주를 듣고 조율, 코드 인식, 음정과 박자 및 강세 피드백을 제공합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fretroom 使用麦克风听吉他演奏，帮助调弦、识别和弦，并讲评音准、节奏和力度。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

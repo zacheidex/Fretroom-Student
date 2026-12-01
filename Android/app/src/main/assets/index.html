@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light"><title>Fretroom</title><link rel="stylesheet" href="practice.css"></head>
+<body><header><span class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C30 2 37 5 36 12C36 20 26 35 21 38Q19 40 17 37C11 32 3 19 4 12C3 5 10 2 20 2Z"/><path class="strings" d="M14 13v9m6-13v16m6-12v10"/></svg>Fretroom</span><span id="headerLabel">Practice</span></header>
+<main>
+<section id="practiceTab" class="tab-panel" aria-label="Practice">
+ <div class="heading"><h1>Arpeggios</h1><span class="muted">30 sec</span></div>
+ <section class="card">
+  <label for="pattern">Pattern</label><select id="pattern"><option value="pima">P–I–M–A</option><option value="pami">P–A–M–I</option><option value="pimami">P–I–M–A–M–I</option><option value="tremolo">Tremolo · P–A–M–I</option></select>
+  <div id="fingers" class="fingers"></div>
+  <details class="instructions"><summary>How to play</summary><p id="patternTip"></p><p>P = thumb · I = index · M = middle · A = ring. Use open strings.</p></details>
+  <div class="tempo-head"><label for="tempo">Tempo</label><div><strong id="targetBpm">60</strong> <span class="muted">BPM</span></div></div>
+  <div class="tempo-controls"><button id="slower" class="round" aria-label="Slower by 5 BPM">−</button><input id="tempo" type="range" min="30" max="120" value="60" aria-label="Target tempo"><button id="faster" class="round" aria-label="Faster by 5 BPM">+</button></div><p id="subdivision" class="small muted"></p>
+  <label id="metronomeRow" class="metronome-option" hidden><span><strong>Metronome</strong><small>Two count-in beats, then one click per thumb stroke</small></span><input id="metronome" type="checkbox" role="switch"></label>
+  <div class="actions"><button id="hear" class="secondary">▷ Example</button><button id="start" class="primary">Start practice</button></div>
+  <div id="exampleStatus" class="example" hidden><span>Playing example · mic off</span><button id="stopExample" class="text-button">Stop</button></div>
+ </section>
+ <section id="live" class="card" hidden>
+  <div class="row"><h2 id="mode">Listening</h2><span id="remaining" class="muted">0:30</span></div>
+  <p id="guidance" class="status" role="status">Stay quiet for 2 seconds</p>
+  <div class="live-value"><strong id="liveNumber">—</strong><span>BPM</span><i id="pluckLight" aria-label="Detected pluck"></i></div>
+  <div class="stats"><div><strong id="spread">—</strong><span>Spacing variation</span></div><div><strong id="plucks">0</strong><span>Plucks detected</span></div></div>
+  <div class="level" aria-label="Microphone level"><i id="levelFill"></i></div>
+  <button id="stop" class="secondary full">Finish</button>
+  <p class="small muted footnote">Timing estimates · fingering is not assessed</p>
+ </section>
+</section>
+<section id="recordTab" class="tab-panel" hidden aria-label="Record">
+ <div class="heading"><h1>Record</h1><span class="muted">Up to 5 min</span></div>
+ <section class="card recorder">
+  <h2>Spanish Romance</h2>
+  <div id="recordTime" class="record-time">0:00</div><div class="record-level"><i id="recordLevel"></i></div>
+  <p id="recordStatus" class="small muted" role="status">Saved on your phone</p>
+  <button id="record" class="primary full"><span class="record-dot"></span>Record</button>
+  <button id="tryExample" class="text-button">Try an example recording</button>
+ </section>
+ <section id="takeCard" class="card" hidden>
+  <label for="takes">Recordings</label><select id="takes"></select>
+  <div class="play-row"><button id="play" class="round" aria-label="Play recording">▷</button><input id="seek" type="range" min="0" max="1" step=".1" value="0" aria-label="Playback position"><button id="speed" class="text-button" aria-label="Playback speed">1×</button></div>
+  <div class="row small muted"><span id="playTime">0:00</span><span id="takeDuration">0:00</span></div>
+
+  <hr>
+  <button id="analyze" class="primary full">Review opening</button><p id="analysisStatus" class="small muted" role="status">First 30 sec · opening review</p>
+  <div id="exports" class="actions export"><button id="save" class="secondary">Save to Files</button><button id="share" class="secondary">Share</button></div>
+ </section>
+ <section id="feedback" hidden aria-label="Teacher feedback">
+  <div class="heading"><h2>Teacher feedback</h2></div>
+  <p id="reviewFacts" class="small muted"></p>
+  <div class="review-jumps" aria-label="Review sections"><button data-jump="categoriesTitle">Categories</button><button data-jump="tipsTitle">Teacher tips</button><button data-jump="planTitle">Exercise plan</button></div>
+  <p id="sharedObservation" hidden></p>
+  <section class="review-section" aria-labelledby="categoriesTitle">
+   <h3 id="categoriesTitle">Playing categories</h3><dl id="categories" class="card"></dl>
+  </section>
+  <section class="review-section" aria-labelledby="tipsTitle">
+   <h3 id="tipsTitle">Tips from this recording</h3><div id="teacherCards" class="card"></div>
+  </section>
+  <section class="review-section" aria-labelledby="planTitle">
+   <h3 id="planTitle">Suggested exercise plan</h3><ol id="exercisePlan" class="card"></ol>
+   <details class="teacher-exercises"><summary>Exercises by teacher</summary><div id="teacherExercises"></div></details>
+  </section>
+  <p id="reviewAvailability" class="small muted" hidden></p>
+  <button id="retryReview" class="text-button" hidden>Retry AI feedback</button>
+ </section>
+ <template id="teacherCard">
+  <article class="teacher-tip">
+   <div class="faculty-heading"><div class="headshot"><img alt=""></div><div><h4></h4><span class="small muted"></span></div></div>
+   <p class="observation"></p><div class="moments"></div>
+  </article>
+ </template>
+ <details class="privacy"><summary>About recordings &amp; teacher twins</summary><p>Record any song. The current review follows the opening of Spanish Romance. The public app estimates timing on this device. In a build connected to a studio, requesting a review sends its server up to 30 seconds for melody and timing analysis.</p><p>Jun, Maya, Theo and Sora are simulated teacher profiles from the original app. Each focuses on a different aspect of playing. They cannot assess your hands or tone from these measurements.</p><p>Takes stay in Fretroom until you uninstall it. Save to Files to keep a separate copy.</p></details>
+</section>
+<section id="tunerTab" class="tab-panel" hidden aria-label="Tuner">
+ <div class="heading"><h1>Tuner</h1><span class="muted">A = 440 Hz</span></div>
+ <section class="card tuner">
+  <div id="tuningStrings" class="tuning-strings" aria-label="Target string"></div>
+  <p id="tunerTarget" class="small muted">Standard tuning · Auto</p><div id="tunerNote" class="tuner-note">—</div>
+  <p id="tunerHz" class="small muted">Pluck one open string</p>
+  <div class="tuning-meter"><span class="tune-zone"></span><i id="needle" hidden></i></div><div class="row small muted"><span>Flat</span><span>In tune</span><span>Sharp</span></div>
+  <p id="tunerStatus" class="tuner-status" role="status">Ready</p><button id="tune" class="primary full">Start tuner</button>
+ </section>
+ <p class="small muted footnote">Let one string ring. Mute the other strings.</p>
+</section>
+<p id="notice" class="notice" hidden role="status"></p>
+</main>
+<nav aria-label="Main navigation">
+<button data-tab="practice" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg><span>Practice</span></button>
+<button data-tab="record"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg><span>Record</span></button>
+<button data-tab="tuner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v8a5 5 0 0 0 10 0V2M12 15v7M5 2h4m6 0h4"/></svg><span>Tuner</span></button>
+</nav><script src="example.js"></script><script src="review.js"></script><script src="practice.js"></script></body></html>

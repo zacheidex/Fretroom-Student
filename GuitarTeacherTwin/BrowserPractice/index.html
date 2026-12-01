@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#203d32"><title>Fretroom · Practice room</title>
+<style>
+:root{color-scheme:light;--paper:#f7f4ed;--card:#fffdf7;--ink:#222e28;--forest:#254739;--muted:#526255;--edge:#d7dacf;--sage:#e6eddf;--clay:#963e28}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.48 "Helvetica Neue",Arial,sans-serif}
+header,main{max-width:1000px;margin:auto;padding:0 24px}header{height:78px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--edge)}
+.brand{display:flex;align-items:center;gap:9px;font:700 30px/1 Georgia,serif;letter-spacing:-1.7px}.brand i{display:block;width:25px;height:30px;border-radius:5px 5px 13px 13px;background:repeating-linear-gradient(84deg,#315440 0 3px,#bfaa6c 4px,#315440 5px);transform:rotate(13deg)}
+#lang{margin-left:auto;max-width:130px}button,select,.file{font:inherit;color:inherit}button,select,.file{border:1px solid var(--edge);border-radius:10px;background:var(--card);cursor:pointer;padding:9px 13px}button:focus-visible,select:focus-visible,.file:focus-within{outline:3px solid #a86733;outline-offset:3px}
+button:disabled,.file:has(input:disabled){opacity:.5;cursor:default}input[type=file]{position:absolute;width:1px;height:1px;opacity:0}button.primary{background:var(--forest);color:white;border-color:var(--forest)}[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;line-height:1.13}h1{font-size:clamp(33px,5vw,52px);margin:24px 0 18px;letter-spacing:-1.6px}h2{font-size:clamp(25px,3vw,32px);letter-spacing:-.7px}h3{font-size:16px}
+main{padding-bottom:42px}.hero{position:relative;isolation:isolate;overflow:hidden;background:#213b31;color:#fffef6;border-radius:18px;min-height:180px;display:flex;align-items:flex-end}.hero img{position:absolute;inset:0 0 0 auto;width:65%;height:100%;object-fit:cover;object-position:65% 24%;z-index:-2}.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#20392f 11%,#20392fee 36%,#20392f21 77%)}.hero div{padding:22px 25px;max-width:67%}.hero h2{font-size:clamp(28px,4.4vw,44px)}.hero small{color:#dcc48c;letter-spacing:1.5px;font-size:10px;font-weight:700;text-transform:uppercase}.hero p{font-size:14px;margin-top:4px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;margin-top:18px}.panel{border:1px solid var(--edge);border-radius:16px;padding:22px;background:var(--card)}.panel+.panel{margin-top:13px}.stack{display:grid;gap:13px}.muted,aside p{color:var(--muted);font-size:14px}.notes{display:flex;gap:6px;overflow:auto;padding-bottom:6px}.notes span{min-width:44px;text-align:center;border:1px solid var(--edge);border-radius:9px;font:600 16px/1.3 ui-monospace,monospace;padding:8px 5px}.notes span small{display:block;color:var(--muted);font:10px/1.6 sans-serif}.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}label.tempo{display:flex;align-items:center;gap:9px;font-size:13px}input[type=range]{accent-color:var(--forest);min-width:90px;flex:1}output{min-width:52px;text-align:right;font:600 13px ui-monospace,monospace}.chooser{display:grid;gap:6px}.chooser select{width:100%;min-width:0}.file{display:inline-block;position:relative;font-size:14px}.status{font-size:14px;color:var(--forest);min-height:1.3em}.score{font:600 25px Georgia,serif}.scores{display:flex;gap:24px}.scores small{display:block;color:var(--muted);font-size:13px}.resultrows{padding-left:25px;font-size:14px}.resultrows li{border-bottom:1px solid var(--edge);padding:5px 0}.review{margin-top:16px}.bad{color:var(--clay)}aside .file{margin-top:10px}.report{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:700px){header,main{padding-left:16px;padding-right:16px}header{height:62px}.grid{grid-template-columns:1fr;gap:12px}.panel{padding:16px}.hero{min-height:152px}.hero div{padding:17px}.brand{font-size:27px}.hero img{width:70%}.controls>button{flex:1}.notes span{min-width:39px}#openLabel{font-size:13px;padding:8px 10px}.stack{gap:11px}h1{margin-top:16px}}
+@media(max-width:440px){header{height:auto;min-height:62px;flex-wrap:wrap;gap:8px;padding-top:12px;padding-bottom:12px}.brand{margin-right:auto}#lang{margin-left:0;max-width:112px}#openLabel{margin-left:auto}.grid>*,.panel{min-width:0}}
+</style>
+</head><body>
+<header><div class="brand"><i aria-hidden="true"></i>Fretroom</div>
+<select id="lang" aria-label="Language / 语言 / 언어"><option value="en">English</option><option value="zh">简体中文</option><option value="ko">한국어</option></select>
+<label class="file" id="openLabel"><span data-i="open"></span><input id="packFile" type="file" accept=".fretroom,.json,application/json"></label></header>
+<main><h1 data-i="room"></h1>
+<section class="hero"><img id="portrait" alt="" src="../Assets.xcassets/TeacherPortrait.imageset/jun-studio.jpg"><div><small data-i="twin"></small><h2 id="teacherName"></h2><p id="focus"></p></div></section>
+<div class="grid"><section class="panel stack">
+<section id="sampleTools" class="stack" hidden><h3 data-i="sampleTitle"></h3><p class="muted" data-i="sampleHint"></p><button id="sample" data-i="sampleAction"></button></section>
+<label class="chooser"><small class="muted" id="courseName"></small><select id="lesson" aria-label="Lesson"></select></label>
+<h2 id="lessonName"></h2><p class="muted" id="directions"></p><p id="assignment" hidden></p>
+<div id="earTools" hidden><h3 data-i="echo"></h3><p class="muted" data-i="echoCue"></p><button id="noteHint" aria-controls="notes"></button></div><div class="notes" id="notes"></div>
+<label class="tempo"><span data-i="tempo"></span><input id="bpm" type="range" min="40" max="160"><output id="tempo" for="bpm"></output></label>
+<div class="controls"><button id="example" data-i="play"></button><button id="original" hidden></button><button id="listen" class="primary" data-i="listen"></button></div>
+<p class="status" id="status" role="status"></p>
+</section><aside>
+<section class="panel stack"><h3 data-i="teachCue"></h3><p id="cue"></p><p id="target"></p></section>
+<section class="panel stack" id="chordTask" hidden><h3 data-i="chordTitle"></h3><p id="chordRoute"></p></section>
+<section class="panel"><h3 data-i="fileTitle"></h3><p data-i="fileHint"></p><label class="file"><span data-i="analyze"></span><input id="recording" type="file" accept="audio/*,.wav,.aiff,.m4a"></label></section>
+</aside></div>
+<section class="panel stack review" id="review" hidden><h2 data-i="review"></h2>
+<p id="sampleNotice" class="muted" data-i="sampleNotice" hidden></p>
+<div class="scores" style="flex-wrap:wrap"><div><span class="score" id="pitchScore"></span><small data-i="pitch"></small></div><div><span class="score" id="rhythmScore"></span><small data-i="rhythm"></small></div><div id="intervalMetric" hidden><span class="score" id="intervalScore"></span><small data-i="intervals"></small></div></div>
+<p id="goalStatus"></p><p id="hintStatus" class="muted" hidden></p><p id="advice"></p><ol class="resultrows" id="rows"></ol><div class="controls"><button id="slow" data-i="slow"></button><button id="send" data-i="send"></button></div><details><summary data-i="turnIn"></summary><div class="stack" style="padding-top:9px"><label class="chooser"><span data-i="studentName"></span><input id="alias" maxlength="48" style="font:inherit;padding:8px" autocomplete="nickname"></label><button id="returnFile" data-i="saveReturn" disabled></button></div></details><p class="muted" id="resultStatus" role="status"></p></section>
+</main>
+<script id="includedCourse" type="application/json">null</script>
+<script id="sampleTake" type="application/octet-stream"></script>
+<script src="pitch.js"></script>
+<script src="room.js"></script>
+</body></html>

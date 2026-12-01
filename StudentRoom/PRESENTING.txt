@@ -1,0 +1,14 @@
+Fretroom presenter notes
+
+Open Fretroom Guitar Teacher Pitch.pptx in slideshow mode. Slide 5 shows the
+exercise plan for the Spanish Romance opening. Ask where the guitarist wants
+the phrase to breathe. The detected gap at 21.1 seconds lasts 629 ms, compared
+with typical pluck spacing of 190 ms.
+
+For an optional live demonstration on the presentation laptop, open the local
+student room in a browser. Play the example, open Teacher tips, and tap Theo's
+21.1-second marker. Finish by showing the two-bar exercise in Exercise plan.
+
+The Teams handoff contains the signed Android release, the iOS Xcode project,
+and the PowerPoint. The iOS project requires a Mac and Apple signing for device
+installation.

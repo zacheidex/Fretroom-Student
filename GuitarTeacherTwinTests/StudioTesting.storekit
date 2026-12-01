@@ -1,0 +1,16 @@
+{
+  "identifier": "85E6C00F-BD61-4D3F-ADAD-FA1533CC1D45",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    { "displayPrice": "29.99", "familyShareable": false, "internalID": "C42E01BD",
+      "localizations": [
+        { "description": "Create multiple teacher twins and original course packs.", "displayName": "Studio Pass", "locale": "en_US" },
+        { "description": "创建多位教师分身和多套原创课程。", "displayName": "Studio Pass", "locale": "zh_Hans" },
+        { "description": "여러 교사 트윈과 나만의 코스 팩을 만드세요.", "displayName": "Studio Pass", "locale": "ko" }
+      ],
+      "productID": "com.taozhi.GuitarTeacherTwin.studiopass", "referenceName": "Fretroom Studio Pass", "type": "NonConsumable" }
+  ],
+  "settings": { "_locale": "en_US", "_storefront": "USA", "_storeKitErrors": [] },
+  "subscriptionGroups": [],
+  "version": { "major": 3, "minor": 0 }
+}
