@@ -10,7 +10,7 @@ def connect():
  pid=adb('shell','pidof',PACKAGE).decode().strip();adb('forward','tcp:9224','localabstract:webview_devtools_remote_'+pid)
  for attempt in range(30):
   try:
-   c=Chrome();c.until('document.getElementById("tune")!==null',15);return c
+   c=Chrome();c.until('typeof window.Fretroom?.event==="function" && document.getElementById("tune")!==null',15);return c
   except (RemoteDisconnected,URLError,StopIteration,ConnectionResetError):
    if attempt == 29: raise
    time.sleep(.3)
@@ -80,7 +80,7 @@ results['recording_provider_requires_uri_grant']=True
 count=c.js('document.getElementById("takes").options.length');adb('shell','am','force-stop',PACKAGE);adb('shell','am','start','-n',PACKAGE+'/com.fretroom.practice.MainActivity');time.sleep(1);c=connect()
 c.until(f'document.getElementById("takes").options.length==={count}',10)
 assert not c.js('document.getElementById("start").disabled');results['takes_survive_restart']=True
-# Review the new silent take through the real service. It must stay tied to its
+# Review the new silent take through the installed build. It must stay tied to its
 # take and teacher after a restart. Silent inputs get the local recording guide.
 tab('record')
 c.js(f'document.getElementById("takes").value={json.dumps(id)};document.getElementById("takes").dispatchEvent(new Event("change"))')
@@ -92,6 +92,9 @@ assert c.js('document.querySelectorAll("#teacherCards article").length===4')
 click('analyze')
 assert value('analyze')=='View teacher feedback'
 results['saved_take_review']=True
+if c.js("window.FretroomOnDeviceReviews"):
+ assert c.js(f'["jun","maya","theo","sora"].every(t=>JSON.parse(FretroomNative.savedReview({json.dumps(id)},t)).coach.source==="on-device")')
+ results['on_device_reviews_saved_with_recording']=True
 
 airplane=adb('shell','settings','get','global','airplane_mode_on').decode().strip()
 try:

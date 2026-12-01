@@ -254,7 +254,7 @@ public class MainActivity extends Activity {
         PulseAnalyzer detector = new PulseAnalyzer(rate, 60, 3, 0, frame -> {});
         short[] chunk = new short[2048];
         double energy = 0;
-        while (data.hasRemaining()) {
+        while (data.remaining() >= 2) {
             int count = Math.min(chunk.length, data.remaining() / 2);
             for (int i = 0; i < count; i++) {
                 chunk[i] = data.getShort();
@@ -346,6 +346,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void seek(double seconds){runOnUiThread(()->{if(playback!=null)try{playback.seekTo((int)Math.max(0,seconds*1000));}catch(IllegalStateException ignored){}});}
         @JavascriptInterface public void save(String id){runOnUiThread(()->exportTake(id,false));}
         @JavascriptInterface public void shareTake(String id){runOnUiThread(()->exportTake(id,true));}
+        @JavascriptInterface public boolean saveMeasuredReview(String id, String teacher, String json) {
+            try {
+                return recordings.saveReview(id, teacher, new JSONObject(json));
+            } catch (JSONException error) {
+                return false;
+            }
+        }
         @JavascriptInterface public String savedReview(String id, String teacher) {
             return recordings.readReview(id, teacher);
         }

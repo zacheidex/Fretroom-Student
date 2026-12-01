@@ -133,6 +133,9 @@
    timing:{estimated_bpm:result.timing?.estimated_bpm, typical_gap_ms:result.timing?.typical_gap_ms}
   };
   const key = reviewKey(id, teacherId);
+  if (!persisted && window.FretroomOnDeviceReviews && compact.coach?.source === "on-device") {
+   persisted = native().saveMeasuredReview(id, teacherId, JSON.stringify(compact));
+  }
   if (!persisted) {
    try {
     localStorage.setItem(key, JSON.stringify(compact));
