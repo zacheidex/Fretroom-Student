@@ -8,7 +8,7 @@ Fretroom turns a real teacher's guitar demonstration into an assignment that can
 
 ## Student demo
 
-The release includes the signed Android APK, the iOS Xcode project, and the 11-slide presentation. [Download the demo files](https://github.com/zacheidex/Fretroom-Student/releases/latest).
+The release includes the signed Android APK and the iOS Xcode project. [Download the apps](https://github.com/zacheidex/Fretroom-Student/releases/latest).
 
 - **Android.** Open **Record → Try an example recording** to hear *Spanish Romance* and compare four teachers’ feedback on the same passage. You can also record your own playing and get on-device timing feedback. Both work offline. [Android instructions](Android/README.md)
 - **iPhone and iPad.** Build the project on a Mac with Xcode. In the Student workspace, choose **Spanish Romance practice room**. Installing on an iPhone requires Apple signing. [iOS instructions](StudentRoom/IOS-README.txt)
