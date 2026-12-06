@@ -6,7 +6,7 @@ Fretroom is a guitar practice room with a classical teacher and a metal teacher.
 
 <img src="Design/student-studio.png" width="240" alt="Fretroom student studio with the classical teacher, lesson notes and recording controls">
 
-Connected studios offer **Listen with AI** for your own takes. Choose **Compare the Spanish Romance opening** for timestamped pitch checks. Both built-in examples have a prepared model review that works offline. [Listening test results](Verification/LISTENING.md)
+A connected studio automatically sends the first 30 seconds of each new take to GPT-Realtime-2.1. The classical teacher checks the Spanish Romance opening by default. A matched pitch discrepancy gets a measure, beat and replay button. The teacher gives one practice instruction. All three examples include a saved AI review for offline use. [Listening tests and model comparison](Verification/LISTENING.md)
 
 ## Student demo
 
@@ -14,7 +14,7 @@ The release includes the signed Android APK and the iOS Xcode project. [Download
 
 - **Android.** Open **Studio** and choose **Classical** or **Metal**. Record a take for an automatic review of its opening, or try each teacher’s example. In **Lesson notes**, paste text or import a UTF-8 .txt or .md file and tap **Save notes**. A focus, bar range, tempo, or explicit “Exercise:” can change the plan. [Android instructions](Android/README.md)
 - **iPhone and iPad.** Build on a Mac with Xcode and select **Guitar practice room** in the Student workspace. Installing on an iPhone requires Apple signing. [iOS instructions](StudentRoom/IOS-README.txt)
-- **Laptop or projector.** Download the self-contained practice room, then open the file in a modern browser. It includes both teachers and both example recordings. [Download the student room](https://raw.githubusercontent.com/zacheidex/Fretroom-Student/main/GuitarTeacherTwin/StudentRoom.html)
+- **Laptop or projector.** Download the self-contained practice room, then open the file in a modern browser. It includes both teachers and the three example recordings. [Download the student room](https://raw.githubusercontent.com/zacheidex/Fretroom-Student/main/GuitarTeacherTwin/StudentRoom.html)
 
 This student edition builds on Taozhi Chen’s GuitarTeacherTwin project. [Recording benchmark and verification](Verification/STUDENT-STUDIO.md)
 

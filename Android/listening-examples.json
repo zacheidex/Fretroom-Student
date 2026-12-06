@@ -4,8 +4,8 @@
     "duration": 24.0,
     "direction": "similar",
     "brightness_delta_db": -0.8,
-    "tone": "The two halves have similar overall brightness.",
-    "note_check": "The opening melody was recognized. No specific wrong note was flagged. The opening aligns +2 semitones from the reference.",
+    "tone": "I couldn’t make a confident call on tone in this take.",
+    "note_check": "The opening melody matches where I could follow it. You played it 2 semitones higher than the score.",
     "spots": [],
     "reference": "romance",
     "spacing": {
@@ -15,11 +15,13 @@
     },
     "shift_semitones": 2,
     "reference_recognized": true,
+    "tone_marker": null,
+    "listen_for": "Sing the opening three melody notes with playback. Listen for their shape as you move the same phrase between keys.",
+    "exercise": "Play the opening phrase once in your current key, then once in the written key, and listen for which mood fits best.",
     "focus": "change_key",
     "repetitions": 4,
-    "listen_for": "Sing the opening three melody notes with playback. Listen for their shape as you move the same phrase between keys.",
-    "exercise": "Play the first three melody notes in the recorded key, then in the reference key. Repeat 4 times. Listen for the same intervals in both versions.",
-    "model": "gpt-audio-1.5",
+    "review_version": 2,
+    "model": "gpt-realtime-2.1",
     "audio_sha256": "f96710019616c41c2c445f57359263d271809d40b8cff749942430c38f409c41"
   },
   "metal-example": {
@@ -27,7 +29,7 @@
     "duration": 6.0,
     "direction": "similar",
     "brightness_delta_db": -0.2,
-    "tone": "The two halves have similar overall brightness.",
+    "tone": "The beginning and end sound about equally bright.",
     "note_check": "No score selected. Note accuracy was not assessed.",
     "spots": [],
     "reference": "none",
@@ -36,11 +38,43 @@
       "gap_ms": 445,
       "typical_ms": 150
     },
+    "tone_marker": null,
+    "listen_for": "Replay the marked space. Keep counting as the sound drops away, then listen for the next pick.",
+    "exercise": "Count out loud through the empty space to keep the beat steady.",
     "focus": "count_space",
     "repetitions": 4,
-    "listen_for": "Replay the marked space. Keep counting as the sound drops away, then listen for the next pick.",
-    "exercise": "Loop the group on each side of the space 4 times. Count through the gap out loud. On playback, check whether the returning attack lands on the subdivision you intended.",
-    "model": "gpt-audio-1.5",
+    "review_version": 2,
+    "model": "gpt-realtime-2.1",
     "audio_sha256": "88c544cda364d78b4ee6939ae462affaecfd3421082e39b95a8d34544e713850"
+  },
+  "note-example": {
+    "status": "reviewed",
+    "duration": 9.51,
+    "direction": "similar",
+    "brightness_delta_db": -0.7,
+    "tone": "I couldn’t make a confident call on tone in this take.",
+    "note_check": "Measure 2, beat 3: I hear G♯4. The melody calls for G4.",
+    "spots": [
+      {
+        "time": 3.88,
+        "measure": 2,
+        "beat": 3,
+        "previous": "A4",
+        "expected": "G4",
+        "detected": "G♯4",
+        "label": "Possible note to check"
+      }
+    ],
+    "reference": "romance",
+    "shift_semitones": 0,
+    "reference_recognized": true,
+    "tone_marker": null,
+    "listen_for": "Replay the flagged transition. Sing the expected melody note, then listen for the pitch the guitar lands on.",
+    "exercise": "From A4, play G4 next—aim for the lower note, not G sharp, and repeat that two-note move slowly.",
+    "focus": "pitch_transition",
+    "repetitions": 4,
+    "review_version": 2,
+    "model": "gpt-realtime-2.1",
+    "audio_sha256": "8662c2379556e41399bfb3eb3a109b6d74511cff11c1d4e35a3e0e7301ea6816"
   }
 }

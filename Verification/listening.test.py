@@ -1,5 +1,6 @@
 """Controlled listening checks. Runs with the private studio environment, without network access."""
 import sys
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -44,15 +45,34 @@ class ListeningTests(unittest.TestCase):
             else:
                 self.assertNotIn("description",result)
 
-    def test_bad_inputs_never_request_model(self):
+    def test_model_reviews_capture_quality_without_inventing_performance_feedback(self):
         rng = np.random.default_rng(431)
         t=np.arange(96000)/24000
-        for y in (np.zeros_like(t),rng.normal(0,.1,len(t)),np.sin(2*np.pi*220*t)*.5,np.clip(1.8*np.sin(2*np.pi*200*t),-1,1)):
+        for label,y in zip(("quiet","noise","sparse","clipped"), (np.zeros_like(t),rng.normal(0,.1,len(t)),np.sin(2*np.pi*220*t)*.5,np.clip(1.8*np.sin(2*np.pi*200*t),-1,1))):
             sf.write(self.wav,y,24000)
-            with patch("listening_coach.urlopen",side_effect=AssertionError("unexpected API call")):
+            reply=json.dumps({"focus":label,"tone_focus":"uncertain","repetitions":3,"instruction":"Record the phrase again closer to the phone."})
+            with patch("listening_coach.update_allowance"), patch("listening_coach.request_coach",return_value=reply) as request:
                 result=listen(self.wav,"listen-metal","unused")
             self.assertEqual(result["status"],"insufficient")
-            self.assertNotIn("model",result)
+            self.assertEqual(result["model"],"gpt-realtime-2.1")
+            request.assert_called_once()
+
+    def test_scratch_marker_is_localized_and_absent_on_clean_control(self):
+        rate = 24000
+        t = np.arange(int(.30*rate))/rate
+        envelope = np.minimum(1,t/.008)*np.exp(-9*t)
+        note = envelope*(.25*np.sin(2*np.pi*330*t)+.07*np.sin(2*np.pi*660*t))
+        clean = np.tile(np.r_[note,np.zeros(int(.10*rate))],12)
+        sf.write(self.wav,clean,rate)
+        facts,_ = evidence(self.wav,"listen-classical")
+        self.assertNotIn("scratch",facts)
+        offset = int(2.8*rate)
+        u = np.arange(int(.09*rate))/rate
+        burst = sosfilt(butter(3,1900,btype="highpass",fs=rate,output="sos"),np.random.default_rng(201).normal(size=len(u)))
+        clean[offset:offset+len(u)] += .16*burst*np.exp(-22*u)
+        sf.write(self.wav,clean,rate)
+        facts,_ = evidence(self.wav,"listen-classical")
+        self.assertAlmostEqual(facts["scratch"]["time"],2.8,delta=.08)
 
     def test_pitch_exercise_requires_a_flagged_note(self):
         facts={"direction":"similar","spots":[]}

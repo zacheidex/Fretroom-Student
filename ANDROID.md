@@ -99,9 +99,11 @@ local service and restart it; a new private link is then generated.
 
 ## Listen with AI in the student studio
 
-Open **Studio**, record or import a take and select **Listen with AI**. Select **Compare the Spanish Romance opening** to check melody notes. The browser studio, configured iOS app and paired Android build send the first 30 seconds to the chosen private studio. The studio sends a 24 kHz mono WAV to GPT-Audio with storage disabled for the request. Lesson notes stay on the device. A successful review is saved on the device and an in-memory cache avoids duplicate requests to a running server. Both public mobile downloads include two prepared example reviews.
+In a connected studio, saving or importing a new take automatically sends the first 30 seconds to OpenAI. Classical mode checks the opening of Spanish Romance by default. Uncheck the score option for free practice. Previously saved takes can be reviewed individually. A successful review stays on the device and can be reopened offline. Lesson notes stay on the device.
 
-The studio measures brightness over time, looks for consistent changes between attacks and tails and optionally aligns pitches using Basic Pitch. The audio model selects a replay cue, an exercise and its repetition count from the options supported by these findings. Each live request reserves $0.03 against a separate $2 listening allowance across restarts. [Listening checks and limitations](Verification/LISTENING.md)
+The laptop sends 24 kHz mono PCM to GPT-Realtime-2.1 over a server-side WebSocket. Speech turn detection and speech noise reduction are disabled. The model hears the recording and writes a short exercise using the score matches and tone observations. The local pitch model locates notes in the published melody. The studio reserves $0.045 per in-flight request against its $2 listening allowance, then reconciles completed requests using the returned token counts. All three built-in examples have saved AI reviews. [Listening checks and model comparison](Verification/LISTENING.md)
+
+A paired Android installation connects directly to its studio. A public Android installation can opt in with **Use my Wi-Fi studio** when the server is advertised on the LAN as `guitar.local` on port 8767. The iOS project accepts the studio URL in **Private review server**.
 
 ## How the original classical review page works
 

@@ -1,9 +1,9 @@
-// Run after replacing either bundled PCM example. Both clients use the same snapshot.
+// Run after replacing a bundled PCM example. Both clients use the same snapshot.
 const fs=require("node:fs"), path=require("node:path"), vm=require("node:vm"), crypto=require("node:crypto");
 const root=path.resolve(__dirname,".."), box=vm.createContext({window:{}});
 for (const file of ["review","pulse"]) vm.runInContext(fs.readFileSync(path.join(root,"StudentRoom",file+".js"),"utf8"),box);
 const Detector=vm.runInContext("RoomPulse",box), output={};
-for(const [id,file] of [["romance-example","SpanishRomanceDemo.wav"],["metal-example","MetalStudy.wav"]]){
+for(const [id,file] of [["romance-example","SpanishRomanceDemo.wav"],["metal-example","MetalStudy.wav"],["note-example","RomanceNoteStudy.wav"]]){
  const wav=fs.readFileSync(path.join(root,"GuitarTeacherTwin/AudioResources",file));
  const start=wav.indexOf("data")+8, rate=wav.readUInt32LE(24), length=wav.readUInt32LE(start-4)/2;
  const samples=Float32Array.from({length},(_,i)=>wav.readInt16LE(start+i*2)/32768);

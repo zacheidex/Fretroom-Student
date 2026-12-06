@@ -10,7 +10,7 @@ withChrome(async({call,js,until,upload,sleep,errors})=>{
  await call("Network.enable");await call("Network.emulateNetworkConditions",{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
  await call("Page.navigate",{url:pathToFileURL(path.join(root,"GuitarTeacherTwin/StudentRoom.html")).href});
  await until('window.FretroomNative && document.querySelector("#teacherPortrait").naturalWidth>0',15000);
- await shot("classical-home");await click("tryExample");
+ await shot("classical-home");await click("tryExample");assert.match(await text("listeningDetails"),/Measure 2, beat 3/);await js('takes.value="romance-example";takes.dispatchEvent(new Event("change"));');await js('document.getElementById("localDetails").open=true');
  assert.match(await text("categories"),/39 of 40/);
  await click("replayMoment");await until('Number(document.querySelector("#seek").value)>10');await click("play");
  await js('document.querySelector("[data-style=metal]").click()');await until('document.getElementById("teacherPortrait").complete');
@@ -24,17 +24,17 @@ withChrome(async({call,js,until,upload,sleep,errors})=>{
  assert.equal(await js('document.getElementById("tempo").value'),"100");await click("hear");await until('!document.getElementById("exampleStatus").hidden');await click("stopExample");
  await js('document.querySelector("[data-tab=tuner]").click()');await click("tune");await until('document.getElementById("tune").textContent==="Stop tuner"');await click("tune");
  await js('document.querySelector("[data-tab=record]").click()');await click("record");await until('document.getElementById("recordTime").textContent==="0:03"');await click("record");
- await until('document.getElementById("takes").value.startsWith("take-") && !document.getElementById("feedback").hidden');
+ await until('document.getElementById("takes").value.startsWith("take-") && !document.getElementById("localDetails").hidden');
  const selectStyle=style=>js(`document.querySelector("[data-style=${style}]").click()`);
  await selectStyle("classical");assert.equal(await js('document.getElementById("lessonNotes").value'),"");
  // An actual imported recording must take the on-device path, without reference labels.
  await upload("#importFile",path.join(root,"GuitarTeacherTwin/AudioResources/SpanishRomanceDemo.wav"));
- await until('document.getElementById("takes").value.startsWith("import-") && !document.getElementById("feedback").hidden');
+ await until('document.getElementById("takes").value.startsWith("import-") && !document.getElementById("localDetails").hidden');
  assert.match(await text("categories"),/attacks/);assert.doesNotMatch(await text("categories"),/39 of 40/);
  const chosen=await js('document.getElementById("takes").value');
  await selectStyle("metal");assert.equal(await js('document.getElementById("takes").value'),chosen);assert.match(await text("exercisePlan"),/Control the mute/);
- await call("Page.reload");await until('document.getElementById("takes")?.value.startsWith("import-") && !document.getElementById("feedback").hidden');
- assert.match(await text("exercisePlan"),/Control the mute/);
+ await call("Page.reload");await until('document.getElementById("takes")?.value.startsWith("import-") && !document.getElementById("localDetails").hidden');
+ await js('document.getElementById("localDetails").open=true');assert.match(await text("exercisePlan"),/Control the mute/);
  const old=await js('document.getElementById("lessonNotes").value');
  const bad=path.join(out,"large.txt");fs.writeFileSync(bad,"a".repeat(65537));await upload("#notesFile",bad);
  await until('document.getElementById("notesStatus").textContent.includes("64 KB")');assert.equal(await js('document.getElementById("lessonNotes").value'),old);

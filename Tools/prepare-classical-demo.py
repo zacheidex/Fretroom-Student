@@ -74,5 +74,6 @@ def fixture(name,shift=0,wrong=False,pause=False):
 
 fixtures=[fixture("romance-steady"),fixture("romance-wrong-note",wrong=True),
           fixture("romance-transposed",shift=2),fixture("romance-pause",pause=True)]
+(RESOURCES/"RomanceNoteStudy.wav").write_bytes((VALIDATION/"romance-wrong-note.wav").read_bytes())
 (VALIDATION/"controlled-ground-truth.json").write_text(json.dumps(fixtures,indent=2)+"\n")
 print("Prepared two real-performance demos and four controlled polyphonic fixtures.")

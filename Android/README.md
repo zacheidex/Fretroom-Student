@@ -39,7 +39,7 @@ uninstalling.
 
 Jun connects attack timing and recorded dynamics to a phrasing or voicing exercise. Rin connects spacing and the decay between attacks to a picking or muting exercise. A longer gap can be a rest, an expressive choice, or a missed detection. Tone and fingering prompts are listening exercises. Quiet or unclear recordings get a specific retry exercise. Each teacher also has a playable example. Only the prepared Spanish Romance example and an explicitly requested studio reference comparison can report matched melody notes.
 
-Under **Lesson notes**, paste text or import a UTF-8 .txt or .md file, then tap **Save notes**. The limit is 16,000 characters and 64 KB per file. Keep separate notes for each teacher. For example, “Focus: palm muting in bars 3–4. Sixteenth notes at 100 BPM” selects a muting exercise and a 150 ms timing target. An “Exercise:” line preserves your own teacher’s assignment. **Clear** removes the selected teacher’s notes. Editing notes refreshes the exercise immediately on save. The public app keeps notes, measurements, and recordings on your device.
+Under **Lesson notes**, paste text or import a UTF-8 .txt or .md file, then tap **Save notes**. The limit is 16,000 characters and 64 KB per file. Keep separate notes for each teacher. For example, “Focus: palm muting in bars 3–4. Sixteenth notes at 100 BPM” selects a muting exercise and a 150 ms timing target. An “Exercise:” line preserves your own teacher’s assignment. **Clear** removes the selected teacher’s notes. Editing notes refreshes the exercise immediately on save. Lesson notes stay on your device.
 
 ## Tuner
 
@@ -51,7 +51,7 @@ a monophonic tuner, not chord recognition.
 
 ## Privacy and implementation
 
-The public APK keeps recordings and review measurements on the phone. It includes no studio address or API key. The paired build adds **Listen with AI** in Studio. Tapping it sends the first 30 seconds of a saved take through the private computer to GPT-Audio. The model chooses a replay cue, exercise and repetition count. The studio measures brightness and uses Basic Pitch when the Spanish Romance reference is selected. The public APK includes prepared model reviews of both built-in examples. To build that version, configure your studio, then pass `--with-private-studio` to the build script. That APK embeds the studio address. See the [private studio setup](../ANDROID.md).
+All three examples have a prepared AI review. For new takes, the paired APK automatically sends the first 30 seconds through the laptop to GPT-Realtime-2.1 when you stop recording. On a public APK, tap **Use my Wi-Fi studio** to use your local Fretroom server. The API key stays on the server. For a studio-specific download, build with `--with-private-studio`. [Private studio setup](../ANDROID.md)
 
 The WebView loads bundled assets only. No remote JavaScript can access its
 native bridge. Audio uses a single worker, preventing example playback and

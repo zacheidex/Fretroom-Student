@@ -106,7 +106,7 @@ class Demo(BaseHTTPRequestHandler):
             return
         host=self.headers.get("Host","")
         origin=self.headers.get("Origin")
-        if urlsplit("http://"+host).hostname not in (args.bind,"localhost","127.0.0.1") or (origin and origin!="http://"+host):
+        if urlsplit("http://"+host).hostname not in (args.bind,"localhost","127.0.0.1","guitar.local") or (origin and origin!="http://"+host):
             self.json_response(403,{"error":"Open the demo from its private link."})
             return
         try: length=int(self.headers.get("Content-Length","0"))
@@ -127,6 +127,9 @@ class Demo(BaseHTTPRequestHandler):
                 raise ValueError("The audio upload was interrupted. Please try again.")
             digest=hashlib.sha256(body).hexdigest()
             if listening:
+                if not importlib.util.find_spec("websocket"):
+                    self.json_response(503,{"error":"The studio needs its audio-model dependency. Update the studio environment."})
+                    return
                 from listening_coach import listen, MODES, StudioUnavailable
                 from soundfile import LibsndfileError
                 mode = self.headers.get("X-Fretroom-Teachers")

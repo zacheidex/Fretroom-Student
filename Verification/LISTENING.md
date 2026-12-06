@@ -1,6 +1,29 @@
 # Listening review validation
 
-Fretroom sends the first 30 seconds of a take to GPT-Audio 1.5 when the student taps **Listen with AI** in a connected studio. Elapsed time, brightness and changes in the attack envelope come from waveform measurements. Spotify Basic Pitch supplies potential note discrepancies when the student selects the Spanish Romance opening. GPT-Audio receives the waveform and those observations. It chooses a replay focus, a playable exercise and a repetition count. The displayed directions use reviewed teaching language. The two built-in examples store this same model response alongside the SHA-256 of the reviewed recording. New recordings use the live service.
+## Current studio (0.9.0)
+
+The full GPT-Realtime-2.1 model hears the first 30 seconds of new recordings and imports automatically in a connected studio. Spotify Basic Pitch aligns detected pitches to the Spanish Romance opening. The score has three melody beats per measure. Timing may vary with the player, so measure and beat come from the aligned note’s score index. A separate waveform check finds unusually noisy attacks compared with surrounding plucks. The model chooses which measured tone feature it hears and writes one practice instruction. For an unusable take it can ask for a clearer recording. [Published score](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=795)
+
+### Model selection
+
+We sent the same eight audio controls to three models on the project's OpenAI account. All received 24 kHz mono audio and the same task descriptions without intervention labels or filenames. Pitch questions included the written melody without the measured alignment. Tone questions supplied neither the direction of the change nor waveform measurements. We counted an unambiguous final answer even if it had a preamble. An abstention or a request to provide audio received no credit.
+
+| Isolated listening task | GPT-Audio-1.5 | GPT-Realtime-2.1 mini | GPT-Realtime-2.1 |
+| --- | ---: | ---: | ---: |
+| Brighter, darker, identical repeat | 0/3 | 0/3 | 2/3 |
+| Clean melody, changed note, transposed melody | 1/3 | 0/3 | 2/3 |
+| Scratchy attack and corresponding clean control | 0/2 | 1/2 | 1/2 |
+| **Total** | **1/8** | **1/8** | **5/8** |
+
+These are eight single trials on controlled excerpts, not a general model ranking. The full model missed the isolated wrong note and abstained on the scratch without supporting evidence. The production path couples it with score alignment and acoustic evidence. OpenAI lists the older `gpt-audio` alias for shutdown on January 20, 2027, and recommends `gpt-audio-1.5` as the replacement. The practical reason for choosing Realtime 2.1 was its performance on the same guitar audio. [Deprecations](https://developers.openai.com/api/docs/deprecations) · [Realtime 2.1 model](https://developers.openai.com/api/docs/models/gpt-realtime-2.1)
+
+### What the student hears
+
+In the worked example the teacher flags **measure 2, beat 3** at **3.9 seconds**. It hears G♯4 where the score calls for G4. **Replay** starts just before the transition; **Hear G4** plays the target pitch. Four additional rendered takes moved the error to other beats, varied tempo and changed the amount of silence before playing. The alignment located all four changes at the right measure and beat, within 0.02 seconds of the placed event. The clean take had no pitch flag. A separate take with a planted scratch produced a replay marker at 3.9 seconds and a lighter-touch exercise. These are controlled recordings.
+
+## Earlier release (0.8.0)
+
+The following results describe the previous GPT-Audio-1.5 implementation, which the student triggered manually.
 
 ## What changed during testing
 
@@ -37,7 +60,7 @@ node Verification/student-room-review.cjs
 node Verification/portable-room.cjs
 ```
 
-For an opt-in live test, generate the changed-note recording with the classical fixture builder, start a keyed private studio, and run the following in the browser test environment. It imports the recording through the phone-width UI, requests both models, replays the changed note and checks that the review survives reloading.
+For an opt-in live test, generate the changed-note recording with the classical fixture builder, start a keyed private studio, and run the following in the browser test environment. It imports the recording through the phone-width UI, waits for automatic review, replays the changed note and checks that the review survives reloading.
 
 ```sh
 node Verification/listening-room.cjs "$STUDIO_URL" Build/Validation/romance-wrong-note.wav

@@ -47,7 +47,7 @@
   stopPlayer();if(offset<0||session)return;
   const serial=playSerial;lastId=id;
   try {
-   const src=id==="romance-example"?bundled.romance:id==="metal-example"?bundled.metal:null;
+   const src=id==="romance-example"?bundled.romance:id==="metal-example"?bundled.metal:id==="note-example"?bundled.noteStudy:null;
    const take=src?null:await getTake(id);
    if(serial!==playSerial)return;
    const p=new Audio(src||(currentURL=URL.createObjectURL(take.blob)));player=p;

@@ -9,3 +9,4 @@ resampy==0.4.2
 scikit-learn==1.9.1
 onnxruntime==1.32.0
 soundfile==0.14.0
+websocket-client==1.9.0

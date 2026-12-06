@@ -55,6 +55,7 @@ class ClassicalAudioTests(unittest.TestCase):
         result = self.analyze("romance-wrong-note")
         spots = result["melody"]["check_spots"]
         self.assertEqual(len(spots), 1)
+        self.assertEqual((spots[0]["measure"],spots[0]["beat"]),(2,3))
         self.assertEqual((spots[0]["expected"], spots[0]["detected"]), ("G4", "G♯4"))
         self.assertAlmostEqual(spots[0]["time"], .3 + 5 * 60 / 84, delta=.15)
 

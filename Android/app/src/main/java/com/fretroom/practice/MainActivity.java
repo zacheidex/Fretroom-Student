@@ -216,7 +216,7 @@ public class MainActivity extends Activity {
         }
         stopPlayback();
         try {
-            boolean example = "romance-example".equals(id) || "metal-example".equals(id);
+            boolean example = "romance-example".equals(id) || "metal-example".equals(id) || "note-example".equals(id);
             File file = example ? null : recordings.get(id);
             if (!acquireFocus()) throw new IOException();
             MediaPlayer p = new MediaPlayer();
@@ -224,7 +224,7 @@ public class MainActivity extends Activity {
             playbackId = id;
             p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             if (example) {
-                try (AssetFileDescriptor asset = getAssets().openFd("metal-example".equals(id) ? "MetalStudy.wav" : "SpanishRomanceDemo.wav")) {
+                try (AssetFileDescriptor asset = getAssets().openFd("metal-example".equals(id) ? "MetalStudy.wav" : "note-example".equals(id) ? "RomanceNoteStudy.wav" : "SpanishRomanceDemo.wav")) {
                     p.setDataSource(asset.getFileDescriptor(), asset.getStartOffset(), asset.getLength());
                 }
             } else {
@@ -277,6 +277,20 @@ public class MainActivity extends Activity {
                 .put("novelty",new JSONObject().put("first",detector.noveltyStart()).put("step",detector.noveltyStep()).put("values",new JSONArray(detector.novelty())))
                 .put("tonalFraction",detector.tonalFraction()).put("levels",levels).put("clipFraction",clipped/(double)samples).put("rms", Math.sqrt(energy / samples)).put("duration", samples / (double)rate);
     }
+    private String wifiStudioPage() throws IOException {
+        URL entry=new URL("http://guitar.local:8767/studio");
+        HttpURLConnection lookup=(HttpURLConnection)entry.openConnection();
+        try {
+            lookup.setInstanceFollowRedirects(false);
+            lookup.setRequestMethod("HEAD");
+            lookup.setConnectTimeout(5000);lookup.setReadTimeout(5000);
+            int status=lookup.getResponseCode();
+            String page=lookup.getHeaderField("Location");
+            if(status!=302 || page==null || !page.matches("/[A-Za-z0-9_-]{24}/studio[.]html"))
+                throw new IOException("Studio address unavailable");
+            return new URL(entry,page).toString();
+        } finally { lookup.disconnect(); }
+    }
     private void analyzeTake(String id,String teachers){
         boolean listening = teachers.startsWith("listen-");
         if(!analyzing.compareAndSet(false,true)){emit(message("analysisError","id",id,"request",teachers,"message","Another review is in progress. Try again shortly."));return;}
@@ -290,7 +304,9 @@ public class MainActivity extends Activity {
                 try (InputStream in = getAssets().open("private-room.json")) {
                     address = new JSONObject(new String(readAll(in, 16384), StandardCharsets.UTF_8)).getString("url");
                 } catch (FileNotFoundException noStudio) {
-                    throw new ReviewException("This build reviews locally. A connected studio is needed for melody comparison.");
+                    if (!getSharedPreferences("wifi-studio",MODE_PRIVATE).getBoolean("enabled",false))
+                        throw new ReviewException("Connect your Wi-Fi studio for AI feedback.");
+                    address=wifiStudioPage();
                 }
                 URL url=new URL(new URL(address),listening ? "api/listen" : "api/analyze");connection=(HttpURLConnection)url.openConnection();
                 connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(8000);connection.setReadTimeout(180000);
@@ -377,6 +393,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void seek(double seconds){runOnUiThread(()->{if(playback!=null)try{playback.seekTo((int)Math.max(0,seconds*1000));}catch(IllegalStateException ignored){}});}
         @JavascriptInterface public void save(String id){runOnUiThread(()->exportTake(id,false));}
         @JavascriptInterface public void shareTake(String id){runOnUiThread(()->exportTake(id,true));}
+        @JavascriptInterface public boolean wifiStudioEnabled(){
+            return getSharedPreferences("wifi-studio",MODE_PRIVATE).getBoolean("enabled",false);
+        }
+        @JavascriptInterface public void enableWifiStudio(){
+            getSharedPreferences("wifi-studio",MODE_PRIVATE).edit().putBoolean("enabled",true).apply();
+        }
         @JavascriptInterface public String preferredStyle(){
             return getSharedPreferences("lesson-context",MODE_PRIVATE).getString("selected","");
         }

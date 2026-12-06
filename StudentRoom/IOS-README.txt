@@ -13,7 +13,9 @@ metal study. Tap a timestamp to replay a marked passage.
 
 Open Lesson notes to paste or import a UTF-8 .txt or .md file. Save notes to apply
 them to this teacher. Use a goal, bar range, tempo or an explicit “Exercise:” line.
-Notes and automatic practice reviews stay on-device. Each teacher is simulated.
+Notes stay on-device. All three examples have a prepared AI review.
 
-On a configured private studio, explicitly choosing Compare Spanish Romance sends
-only the opening audio to the studio for a melody comparison.
+In Private review server, enter your studio URL ending in /studio. A connected
+studio sends the first 30 seconds of each new take to OpenAI automatically.
+The classical teacher can identify a note by measure and beat in the Spanish
+Romance opening. Tap its replay button to hear the passage again.

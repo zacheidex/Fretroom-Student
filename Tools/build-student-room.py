@@ -24,18 +24,18 @@ with wave.open(str(clip)) as f:
 peaks = [max(map(abs, pcm[i*len(pcm)//128:(i+1)*len(pcm)//128])) for i in range(128)]
 portraits = {"jun":"TeacherPortrait.imageset/jun-studio.jpg","metal":"MetalPortrait.imageset/portrait.jpg"}
 media = {"portraits":{k:"data:image/jpeg;base64,"+b64(app/"Assets.xcassets"/v) for k,v in portraits.items()},
-         "romance":"data:audio/wav;base64,"+b64(clip),"metal":"data:audio/wav;base64,"+b64(audio/"MetalStudy.wav"),"steel":b64(audio/"SteelStrings.wav"),
+         "romance":"data:audio/wav;base64,"+b64(clip),"metal":"data:audio/wav;base64,"+b64(audio/"MetalStudy.wav"),"noteStudy":"data:audio/wav;base64,"+b64(audio/"RomanceNoteStudy.wav"),"steel":b64(audio/"SteelStrings.wav"),
          "wave":[round(x/max(peaks),3) for x in peaks]}
 html = (android/"index.html").read_text()
 html = html.replace('<link rel="stylesheet" href="practice.css">', "<style>"+(android/"practice.css").read_text()+(room/"room.css").read_text()+"</style>")
 html = html.replace('<span id="headerLabel">Practice</span>','<span id="headerLabel">Practice</span><button id="screenMode" hidden>Full screen</button>')
 
 html = html.replace('<button id="tryExample"', '<button id="importTake" class="text-button">Import audio</button><input type="file" id="importFile" accept="audio/*,.wav,.mp3,.m4a" hidden><button id="tryExample"')
-html = html.replace('<details class="privacy">', '<details id="studioSettings" class="privacy" hidden><summary>Private review server</summary><label for="studioAddress">Studio address for new recordings</label><input id="studioAddress" type="url" placeholder="Enter your private studio link"><p>Leave blank for on-device timing feedback. With a studio connected, Listen with AI sends up to 30 seconds of the selected recording to OpenAI.</p></details><details class="privacy">')
+html = html.replace('<details class="privacy">', '<details id="studioSettings" class="privacy" hidden><summary>Private review server</summary><label for="studioAddress">Studio address for new recordings</label><input id="studioAddress" type="url" placeholder="Enter your private studio link"><p>Connecting a studio enables automatic AI review of the first 30 seconds of new recordings and imports.</p></details><details class="privacy">')
 html = html.replace('<div class="play-row">','<canvas id="roomWave" width="640" height="64" role="img"></canvas><div class="play-row">')
 ui=(android/"practice.js").read_text()
 examples=json.loads((ROOT/"Android/student-examples.json").read_text())
-for key,name in [("romance-example","SpanishRomanceDemo.wav"),("metal-example","MetalStudy.wav")]:
+for key,name in [("romance-example","SpanishRomanceDemo.wav"),("metal-example","MetalStudy.wav"),("note-example","RomanceNoteStudy.wav")]:
     assert hashlib.sha256((audio/name).read_bytes()).hexdigest()==examples[key]["audio_sha256"]
 listening=json.loads((ROOT/"Android/listening-examples.json").read_text())
 assert all(listening[k]["audio_sha256"]==take["audio_sha256"] for k,take in examples.items())

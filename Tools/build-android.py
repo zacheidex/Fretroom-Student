@@ -23,7 +23,7 @@ env=os.environ.copy();env["JAVA_HOME"]=str(JAVA);env["PATH"]=str(JAVA/"bin")+os.
 def run(*command):subprocess.run([str(x) for x in command],env=env,check=True)
 assets=BUILD/"assets";shutil.copytree(SRC/"assets",assets,dirs_exist_ok=True,ignore=shutil.ignore_patterns("private-room.json"))
 shutil.copy2(ROOT/"StudentRoom/review.js", assets/"review.js")
-for name in ["SteelStrings.wav","SpanishRomanceDemo.wav","MetalStudy.wav","AudioCredits.txt"]:shutil.copy2(ROOT/"GuitarTeacherTwin/AudioResources"/name,assets/name)
+for name in ["SteelStrings.wav","SpanishRomanceDemo.wav","MetalStudy.wav","RomanceNoteStudy.wav","AudioCredits.txt"]:shutil.copy2(ROOT/"GuitarTeacherTwin/AudioResources"/name,assets/name)
 portraits = {
     "jun":"TeacherPortrait.imageset/jun-studio.jpg",
     "metal":"MetalPortrait.imageset/portrait.jpg",
@@ -37,7 +37,7 @@ audio_digest = hashlib.sha256((assets / "SpanishRomanceDemo.wav").read_bytes()).
 if audio_digest != example["audio_sha256"]:
     raise SystemExit("Rebuild the offline example with Tools/prepare-android-example.py")
 examples = json.loads((ROOT / "Android/student-examples.json").read_text())
-for key,file in [("romance-example","SpanishRomanceDemo.wav"),("metal-example","MetalStudy.wav")]:
+for key,file in [("romance-example","SpanishRomanceDemo.wav"),("metal-example","MetalStudy.wav"),("note-example","RomanceNoteStudy.wav")]:
     if hashlib.sha256((assets/file).read_bytes()).hexdigest()!=examples[key]["audio_sha256"]:
         raise SystemExit("Regenerate the example measurements with node Tools/measure-studio-examples.cjs")
 listening = json.loads((ROOT/"Android/listening-examples.json").read_text())
@@ -55,8 +55,8 @@ if args.with_private_studio:
     room.write_text(json.dumps({"url":json.loads(state.read_text())["url"]+"classical.html"}))
 res=BUILD/"res";shutil.copytree(SRC/"res",res,dirs_exist_ok=True)
 (res/"xml").mkdir(exist_ok=True)
-# Only the bundled private host may use HTTP; all other cleartext is denied.
-host=urlsplit(json.loads(room.read_text())["url"]).hostname if room.exists() else None
+# Permit only the named local studio or the host in a paired build.
+host=urlsplit(json.loads(room.read_text())["url"]).hostname if room.exists() else "guitar.local"
 exception='<domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">'+escape(host)+'</domain></domain-config>' if host else ''
 (res/"xml/network_security_config.xml").write_text('<network-security-config><base-config cleartextTrafficPermitted="false"/>'+exception+'</network-security-config>')
 (res/"mipmap-hdpi").mkdir(exist_ok=True);shutil.copy2(ROOT/"GuitarTeacherTwin/Assets.xcassets/AppIcon.appiconset/mac-512.png",res/"mipmap-hdpi/ic_launcher.png")

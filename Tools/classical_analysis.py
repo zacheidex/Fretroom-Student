@@ -106,7 +106,9 @@ def match_opening(events, bpm, duration):
             continue
         if any(other["midi"]==target and abs(other["time"]-event["time"])<beat*.5 for other in events):
             continue
-        spots.append({"time":round(event["time"],2),"expected":note_name(target),
+        # The opening has one melody note per quarter-note beat in 3/4.
+        spots.append({"time":round(event["time"],2),"measure":1+index//3,"beat":1+index%3,
+                      "previous":note_name(int(ROMANCE[index-1])+shift),"expected":note_name(target),
                       "detected":note_name(event["midi"]),"label":"Possible note to check"})
     return {"status":"recognized","transposition_semitones":shift,"matched_notes":len(matched),
             "reference_notes":count,"estimated_bpm":round(tempo),"check_spots":spots[:3],

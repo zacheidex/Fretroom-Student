@@ -17,8 +17,9 @@
  const teacher=()=>GuitarStudio.teachers[style];
  const measured=new Map(Object.entries(window.StudioExamples).map(([id,take])=>[id,GuitarStudio.timing(take)])), waiting=new Set(), errors=new Map();
  const listeningResults=new Map(), listeningMessages=new Map();
- let scoreTake="";
- const references=new Map(),referenceMessages=new Map();
+ const listeningQueue=[];
+ $("romanceScore").checked=get("fretroom.matchRomance","yes")==="yes";
+ const references=new Map();
  const isExample=id=>Object.prototype.hasOwnProperty.call(window.StudioExamples,id);
  let pattern=get("fretroom.live.pattern","pima"),bpm=Math.max(30,Math.min(120,Number(get("fretroom.live.bpm","60"))||60));if(!lessons[pattern])pattern="pima";
  let tab="practice",mode="",pending=false,recordSaving=false,last=null,countIn=2,flashTimer,noticeTimer;
@@ -26,6 +27,28 @@
  let takes=[],selected="",playing=false,speed=1,position=0,seeking=false,reviewing=null;
  const frequencies=[82.40689,110,146.83238,195.99772,246.94165,329.62756],notes=["E2","A2","D3","G3","B3","E4"];
  let target=-1,pitchHistory=[],emptyPitches=0;
+ let pitchContext, referenceTone;
+ function stopReference(){
+  if(referenceTone){try{referenceTone.stop();}catch{} referenceTone=null;}
+ }
+ async function hearTarget(name){
+  if(mode||pending||recordSaving)return;
+  const pitch=/^([A-G])([♯#♭b]?)([0-8])$/.exec(name);
+  if(!pitch)return;
+  try{
+   native()?.stopTakePlayback();stopReference();
+   pitchContext ??= new (window.AudioContext||window.webkitAudioContext)();
+   await pitchContext.resume();if(mode||pending||recordSaving)return;
+   const semitone={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[pitch[1]]+({"♯":1,"#":1,"♭":-1,"b":-1}[pitch[2]]||0);
+   const midi=(Number(pitch[3])+1)*12+semitone;
+   const tone=pitchContext.createOscillator(), gain=pitchContext.createGain(), now=pitchContext.currentTime;
+   tone.type="triangle";tone.frequency.value=440*2**((midi-69)/12);
+   gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.16,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+.7);
+   tone.connect(gain);gain.connect(pitchContext.destination);referenceTone=tone;
+   tone.onended=()=>{tone.disconnect();gain.disconnect();if(referenceTone===tone)referenceTone=null;};
+   tone.start(now);tone.stop(now+.72);
+  }catch{notify("Couldn’t play the reference tone.");}
+ }
  function controls(){
   const busy=!!mode||pending;
   for(const id of ["pattern","tempo","slower","faster","hear","start","metronome"])$(id).disabled=busy;
@@ -51,6 +74,7 @@
  function notify(message){text("notice",message);$("notice").hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$("notice").hidden=true,7000);}
  function level(id,rms){$(id).style.width=Math.min(100,Math.max(0,(20*Math.log10(Math.max(.00001,rms))+65)/55*100))+"%";}
  function start(next){
+  stopReference();
   if(mode||pending||recordSaving)return;if(!native()){notify("Open the Android app to use the microphone.");return;}
   mode=next;pending=true;$("notice").hidden=true;playing=false;
   if(next==="practice"){
@@ -89,6 +113,7 @@
    return new Option(`Take ${takes.length - index} · ${date} · ${time(take.duration)}`, take.id);
   });
   for(const t of Object.values(GuitarStudio.teachers))options.push(new Option("Example · "+t.title,t.sample));
+  options.push(new Option("Example · Spanish Romance note correction","note-example"));
   $("takes").replaceChildren(...options);
   $("takes").value = selected;
   const take = takes.find(item => item.id === selected);
@@ -124,7 +149,7 @@
   $("teacherPortrait").src=window.StudentMedia?.portraits[t.portrait] || "portraits/"+t.portrait+".jpg";
   $("teacherPortrait").alt=t.name+" playing guitar";
   for(const b of document.querySelectorAll("[data-style]"))b.setAttribute("aria-pressed",String(b.dataset.style===style));
-  text("tryExample","Try "+t.title);text("noteLabel","Lesson notes for "+t.name);
+  text("tryExample",style==="classical"?"Hear a note correction":"Try "+t.title);text("noteLabel","Lesson notes for "+t.name);
   $("lessonNotes").value=lessonNotes(style);$("lessonNotes").placeholder=style==="metal"?"e.g. Palm muting, bars 3–4 at 96 BPM.":"e.g. Bring out the melody in bars 5–8 at 72 BPM.";
   text("notesBadge",lessonNotes(style)?"Saved":"");text("notesStatus","Text or Markdown · stored on this device");
  }
@@ -139,44 +164,77 @@
   return references.get(id);
  }
  function listeningMode(){return "listen-"+style+(style==="classical" && $("romanceScore").checked?"-romance":"");}
- function listeningKey(id,request){return "fretroom.listening."+id+"."+request;}
- function displayListening(){
-  const sample=isExample(selected), connected=!window.FretroomOnDeviceReviews || !!window.studioConnected?.();
-  if(scoreTake!==selected){scoreTake=selected;$("romanceScore").checked=false;}
-  const request=listeningMode(), key=listeningKey(selected,request);
-  let result=sample?window.ListeningExamples?.[selected]:listeningResults.get(key);
-  if(!sample&&!result){try{result=JSON.parse(get(key,"null"));}catch{}}
-  $("scoreOption").hidden=sample||!connected||style!=="classical";
-  $("romanceScore").disabled=!!reviewing;
-  $("requestListening").hidden=sample||!connected||!!result;
-  $("requestListening").disabled=!!reviewing;
-  let label=sample?"Prepared model review of this example":connected?"Sends the first 30 seconds to OpenAI. Lesson notes stay on this device.":"Open your private studio or install its paired Android build to review a new take with AI.";
-  if(result?.model)label=(sample?"Prepared example":"Your recording")+" · "+result.model;
-  if(result?.status==="insufficient")label=result.message;
-  text("listeningStatus",listeningMessages.get(key)||label);
-  const rows=result?.model?[["Tone",result.tone],["Melody",result.note_check],["Listen for",result.listen_for],["Practice option",result.exercise]]:[];
-  if(result?.spacing)rows.splice(1,0,["Spacing",`Near ${result.spacing.time.toFixed(1)} s the space between detected attacks is ${result.spacing.gap_ms} ms. Typical spacing is ${result.spacing.typical_ms} ms. Listen for a written rest or a softer attack.`]);
-  $("listeningDetails").replaceChildren(...rows.map(([name,value])=>{const row=element("div","");row.append(element("dt",name),element("dd",value));return row;}));
-  const spot=result?.spots?.[0] || (result?.focus==="count_space" && result.spacing) || result?.attack;
-  $("replayPitch").hidden=!spot;
-  if(spot){text("replayPitch","▷  Replay "+(result.spots?.length?"note":result.focus==="count_space"?"space":"attack")+" at "+spot.time.toFixed(1)+" s");$("replayPitch").onclick=()=>native()?.play(selected,Math.max(0,spot.time-.6),speed);}
+ function listeningKey(id,request){return "fretroom.listening.v2."+id+"."+request;}
+ function connectedStudio(){return !window.FretroomOnDeviceReviews || !!window.studioConnected?.() || !!native()?.wifiStudioEnabled?.();}
+ function cachedListening(key){
+  if(listeningResults.has(key))return listeningResults.get(key);
+  try{return JSON.parse(get(key,"null"));}catch{return null;}
  }
- $("romanceScore").onchange=displayListening;
- $("requestListening").onclick=()=>{
-  if(reviewing||!selected)return;
-  const request=listeningMode();const key=listeningKey(selected,request);reviewing=selected;
-  listeningMessages.set(key,"Listening to your recording…");renderReview();native().analyze(selected,request);
- };
+ function showStudioSetup(){
+  const connected=connectedStudio();
+  $("scoreOption").hidden=style!=="classical";
+  $("connectStudio").hidden=connected || !native()?.enableWifiStudio;
+  text("autoNotice",connected?"AI automatically reviews the first 30 seconds of new recordings and imports. Your studio can send that audio to OpenAI.":"Connect a studio for automatic AI feedback. Recordings stay here until you connect and request a review.");
+ }
+ function displayListening(){
+  const sample=isExample(selected), key=listeningKey(selected,listeningMode());
+  const result=sample?window.ListeningExamples?.[selected]:cachedListening(key);
+  const message=listeningMessages.get(key);
+  showStudioSetup();
+  $("requestListening").hidden=sample||!connectedStudio()||!!result||!selected||takes.find(t=>t.id===selected)?.duration<2;
+  $("requestListening").disabled=!!reviewing || listeningQueue.some(j=>j.key===key);
+  text("requestListening",message?"Retry AI review":"Review this take with AI");
+  const origin=sample?"Prepared example":"AI review";
+  text("listeningStatus",message || (result?.model?origin+" · "+result.model:connectedStudio()?"":"AI feedback needs a connected studio."));
+  const details=$("listeningDetails");details.replaceChildren();
+  function row(label,value,spot){
+   const block=element("div","");block.append(element("dt",label),element("dd",value));
+   if(spot){
+    const replay=element("button","▷  Replay at "+spot.time.toFixed(1)+" s");replay.className="secondary";
+    replay.onclick=()=>{if(!mode&&!pending){stopReference();native()?.play(selected,Math.max(0,spot.time-.6),speed);}};block.append(replay);
+    if(spot.expected){
+     const target=element("button","Hear "+spot.expected);target.className="text-button";target.onclick=()=>hearTarget(spot.expected);block.append(target);
+    }
+   }
+   details.append(block);
+  }
+  if(!result)return;
+  if(result.status==="insufficient"){
+   row("Recording",result.message);if(result.exercise)row("Try this",result.exercise);return;
+  }
+  for(const spot of result.spots||[]){
+   const label=spot.measure?`Measure ${spot.measure}, beat ${spot.beat}`:"Melody";
+   row(label,`I hear ${spot.detected}. The melody calls for ${spot.expected}.`,spot);
+  }
+  if(!result.spots?.length && result.reference==="romance")row("Melody",result.note_check);
+  row("Tone",result.tone,result.tone_marker);
+  if(result.focus==="count_space" && result.spacing){
+   row("Rhythm","There’s a longer space here. Count through it and listen to where the next note lands.",result.spacing);
+  }
+  row("Try this",result.exercise);
+ }
+ function nextListening(){
+  if(reviewing || !listeningQueue.length)return;
+  const job=listeningQueue.shift();reviewing=job.id;
+  listeningMessages.set(job.key,"Your teacher is listening…");renderReview();native().analyze(job.id,job.request);
+ }
+ function queueListening(id){
+  const take=takes.find(t=>t.id===id);
+  if(!connectedStudio() || !take || take.duration<2)return;
+  const request=listeningMode(), key=listeningKey(id,request);
+  if(cachedListening(key)||listeningQueue.some(job=>job.key===key)||listeningMessages.get(key)==="Your teacher is listening…")return;
+  listeningQueue.push({id,request,key});listeningMessages.set(key,"Waiting for AI review…");nextListening();
+ }
+ $("romanceScore").onchange=()=>{save("fretroom.matchRomance",$("romanceScore").checked?"yes":"no");renderReview();};
+ $("connectStudio").onclick=()=>{native()?.enableWifiStudio?.();renderReview();};
+ $("requestListening").onclick=()=>queueListening(selected);
  function renderReview(){
   const m=measured.get(selected), current=takes.find(t=>t.id===selected), tooShort=current?.duration<2;
   const error=errors.get(selected);
   displayListening();
-  $("feedback").hidden=!m;$("analyze").hidden=!error;
-  text("analysisStatus",!selected?"":tooShort?"Record at least 2 seconds for feedback.":error || (m?(isExample(selected)?"Example recording":"Your recording")+" · "+Math.min(30,m.duration).toFixed(0)+" sec reviewed":"Listening to the opening…"));
-  $("compareMelody").hidden=!(selected&&!isExample(selected)&&style==="classical"&&
-   (!window.FretroomOnDeviceReviews || window.studioConnected?.()) && !tooShort);
-  $("compareMelody").disabled=!!reviewing;
-  text("referenceStatus",referenceMessages.get(selected)||"");
+  $("feedback").hidden=!selected;$("localDetails").hidden=!m;$("analyze").hidden=!error;
+  text("reviewHeading",teacher().name+"’s feedback");
+  text("analysisStatus",!selected?"":tooShort?"Record at least 2 seconds for feedback.":error || "");
   if(!m)return;
   const reference=style==="metal"?null:selected==="romance-example"?window.RomanceExample.facts:savedReference(selected);
   const result=GuitarStudio.review(style,m,lessonNotes(style),reference);
@@ -229,7 +287,7 @@
    if ($("recordStatus").textContent === "Saving…") text("recordStatus","No audio captured");
    recordSaving=false;controls();return;
   }
-  if(e.type==="takes"){takes=e.takes;if(e.selected){recordSaving=false;revealAfter=e.selected;text("recordStatus","Recording saved");}renderTakes(e.selected);if(e.selected)reveal("takeCard");return;}
+  if(e.type==="takes"){takes=e.takes;if(e.selected){recordSaving=false;revealAfter=e.selected;text("recordStatus","Recording saved");}renderTakes(e.selected);if(e.selected){reveal("takeCard");queueListening(e.selected);}return;}
   if(e.type==="playback"){if(e.id===selected){playing=e.playing;text("play",playing?"Ⅱ":"▷");$("play").setAttribute("aria-label",playing?"Pause recording":"Play recording");if(Number.isFinite(e.position)&&!seeking){position=e.position;$("seek").value=position;text("playTime",time(position));}}return;}
   if(e.type==="studioMeasurement"||e.type==="measureError"){
    waiting.delete(e.id);
@@ -246,15 +304,14 @@
     listeningMessages.delete(key);
     if(e.result){listeningResults.set(key,e.result);save(key,JSON.stringify(e.result));}
     else listeningMessages.set(key,e.message||"The listening review is unavailable. Try again.");
-    renderReview();return;
+    renderReview();nextListening();return;
    }
    if(e.result){
     const facts={melody:e.result.melody,timing:e.result.timing,moments:e.result.moments};
     references.set(e.id,facts);
     if(facts.melody?.status==="recognized")save("fretroom.reference."+e.id,JSON.stringify(facts));
    }
-   referenceMessages.set(e.id,e.message || (e.result?.melody?.status==="recognized"?"Opening matched to Spanish Romance.":"Could not match this opening to Spanish Romance."));
-   renderReview();return;
+   renderReview();nextListening();return;
   }
   if(e.type==="pitch"){if(mode==="tuner")pitch(e);return;}
   if(e.type==="level"){if(mode==="record"){text("recordTime",time(e.seconds));level("recordLevel",e.rms);text("recordStatus",e.peak>.995?"Input too loud · move phone back":"Recording…");}return;}
@@ -280,11 +337,16 @@
  for(const button of document.querySelectorAll("nav button"))button.onclick=()=>selectTab(button.dataset.tab);
  function chooseTake(id) {
   native()?.stopTakePlayback();
+  const sampleStyle=id==="metal-example"?"metal":isExample(id)?"classical":null;
+  if(sampleStyle && style!==sampleStyle){
+   drafts.set(style,$("lessonNotes").value);style=sampleStyle;native()?.preferStyle?.(style);save("fretroom.studio.style",style);displayTeacher();
+   if(drafts.has(style))$("lessonNotes").value=drafts.get(style);
+  }
   renderTakes(id);
  }
  $("takes").onchange = () => chooseTake($("takes").value);
  $("tryExample").onclick = () => {
-  chooseTake(teacher().sample);
+  chooseTake(style==="classical"?"note-example":teacher().sample);
   reveal("takeCard");
  };
  $("play").onclick=()=>native()?.play(selected,playing?-1:position,speed);
@@ -292,7 +354,6 @@
  $("speed").onclick=()=>{speed=speed===1?.75:1;text("speed",speed===1?"1×":"¾×");if(playing)native()?.play(selected,position,speed);};
  $("save").onclick=()=>native()?.save(selected);$("share").onclick=()=>native()?.shareTake(selected);
  $("analyze").onclick=()=>{errors.delete(selected);renderReview();measureSelected();};
- $("compareMelody").onclick=()=>{reviewing=selected;referenceMessages.set(selected,"Comparing the opening with the studio…");renderReview();native().analyze(selected,"jun");};
  for(const b of document.querySelectorAll("[data-style]"))b.onclick=()=>{
   if(b.dataset.style===style)return;
   drafts.set(style,$("lessonNotes").value);style=b.dataset.style;native()?.preferStyle?.(style);save("fretroom.studio.style",style);displayTeacher();

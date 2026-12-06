@@ -89,7 +89,7 @@ select_take(id)
 assert 'Too quiet' in value('finding') and 'Set the input' in value('exercisePlan')
 results['automatic_quiet_review_after_restart']=True
 def select_style(style):c.js(f'document.querySelector("[data-style={style}]").click()')
-select_style('classical');click('tryExample')
+select_style('classical');click('tryExample');assert 'Measure 2, beat 3' in value('listeningDetails');c.js('takes.value="romance-example";takes.dispatchEvent(new Event("change"))')
 assert '39 of 40' in value('categories') and value('teacherName')=='Jun Park'
 click('replayMoment');c.until('Number(document.getElementById("seek").value)>10',8);click('play')
 select_style('metal')
