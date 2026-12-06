@@ -31,16 +31,20 @@
  function stopReference(){
   if(referenceTone){try{referenceTone.stop();}catch{} referenceTone=null;}
  }
- async function hearTarget(name){
-  if(mode||pending||recordSaving)return;
+ function midiNumber(name){
   const pitch=/^([A-G])([♯#♭b]?)([0-8])$/.exec(name);
-  if(!pitch)return;
+  if(!pitch)return NaN;
+  const diatonic={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  const accidental={"♯":1,"#":1,"♭":-1,"b":-1};
+  return (Number(pitch[3])+1)*12+diatonic[pitch[1]]+(accidental[pitch[2]]||0);
+ }
+ async function hearTarget(name){
+  const midi=midiNumber(name);
+  if(!Number.isFinite(midi)||mode||pending||recordSaving)return;
   try{
    native()?.stopTakePlayback();stopReference();
    pitchContext ??= new (window.AudioContext||window.webkitAudioContext)();
    await pitchContext.resume();if(mode||pending||recordSaving)return;
-   const semitone={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[pitch[1]]+({"♯":1,"#":1,"♭":-1,"b":-1}[pitch[2]]||0);
-   const midi=(Number(pitch[3])+1)*12+semitone;
    const tone=pitchContext.createOscillator(), gain=pitchContext.createGain(), now=pitchContext.currentTime;
    tone.type="triangle";tone.frequency.value=440*2**((midi-69)/12);
    gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.16,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+.7);
@@ -204,7 +208,11 @@
   }
   for(const spot of result.spots||[]){
    const label=spot.measure?`Measure ${spot.measure}, beat ${spot.beat}`:"Melody";
-   row(label,`I hear ${spot.detected}. The melody calls for ${spot.expected}.`,spot);
+   const change=midiNumber(spot.expected)-midiNumber(spot.detected);
+   const targetName=result.shift_semitones?"In your key the melody lands on":"The score calls for";
+   const distance=Math.abs(change)===1?`, one fret ${change<0?"lower":"higher"}`:"";
+   const target=`${targetName} ${spot.expected}${distance}.`;
+   row(label,`I hear ${spot.detected}. ${target}`,spot);
   }
   if(!result.spots?.length && result.reference==="romance")row("Melody",result.note_check);
   row("Tone",result.tone,result.tone_marker);

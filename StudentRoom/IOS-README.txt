@@ -16,6 +16,6 @@ them to this teacher. Use a goal, bar range, tempo or an explicit â€œExercise:â€
 Notes stay on-device. All three examples have a prepared AI review.
 
 In Private review server, enter your studio URL ending in /studio. A connected
-studio sends the first 30 seconds of each new take to OpenAI automatically.
+studio reviews the first 30 seconds automatically using its local AI teacher or OpenAI.
 The classical teacher can identify a note by measure and beat in the Spanish
 Romance opening. Tap its replay button to hear the passage again.

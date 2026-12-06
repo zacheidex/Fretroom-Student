@@ -9,7 +9,7 @@ import tempfile
 import time
 import wave
 from pathlib import Path
-import websocket
+from urllib.request import Request, urlopen
 
 import numpy as np
 from scipy.signal import find_peaks, resample_poly
@@ -243,7 +243,8 @@ def evidence(path, mode):
                 signal["note_check"] += f" You played it {abs(shift)} semitone{'s' if abs(shift)!=1 else ''} {'higher' if shift>0 else 'lower'} than the score."
             if spots:
                 spot = spots[0]
-                signal["note_check"] = f"Measure {spot['measure']}, beat {spot['beat']}: I hear {spot['detected']}. The melody calls for {spot['expected']}."
+                landing = "In your key the melody lands on" if shift else "The melody calls for"
+                signal["note_check"] = f"Measure {spot['measure']}, beat {spot['beat']}: I hear {spot['detected']}. {landing} {spot['expected']}."
         else:
             signal["note_check"] = "I couldn’t place this take in the Spanish Romance opening."
     return signal, wav_bytes
@@ -269,7 +270,95 @@ def settle_usage(usage):
         update_allowance(cost-RESERVATION_USD)
 
 
+def feedback_schema(context):
+    return {
+        "type":"object",
+        "properties":{
+            "focus":{"type":"string", "enum":context["permitted_focus"]},
+            "tone_focus":{"type":"string", "enum":context["permitted_tone"]},
+            "repetitions":{"type":"integer", "minimum":3, "maximum":6},
+            "instruction":{"type":"string", "description":"One short practice or retake instruction in plain English."},
+        },
+        "required":["focus","tone_focus","repetitions","instruction"],
+        "additionalProperties":False,
+    }
+
+
+def local_exercise(model, facts, style, choices):
+    # A text model reads the measurements. Display the most specific measured tone feature.
+    tone = next((name for name in ("scratch","attack") if facts.get(name)), None)
+    tone = tone or ("brightness" if facts.get("direction") in ("similar","brighter","darker") else "uncertain")
+    observation = facts.get("tone", "")
+    if facts.get("quality"):
+        observation = facts["message"]
+    elif facts["spots"]:
+        spot = facts["spots"][0]
+        observation = f"Practice this melody change: from {spot['previous']} to {spot['expected']}. Those are the two notes for the exercise."
+    elif facts.get("shift_semitones"):
+        observation = "The tune was intentionally played in another key. Offer to compare the opening in the two keys."
+    elif facts.get("scratch"):
+        observation = "The marked pluck has a short scratchy start compared with the surrounding plucks. Its cause is unknown."
+    elif facts.get("reference_recognized"):
+        observation = "The opening melody matches. Offer an optional exercise that keeps the melody easy to hear with the bass."
+    elif choices == ["count_space"]:
+        observation = "A longer space recurs in a steady pulse. Count through the space and listen for the next pick. Its intended duration is unknown."
+    exercises = {focus: DRILLS[focus][1].format(reps=3) for focus in choices if focus in DRILLS}
+    if facts.get("spots"):
+        exercises["pitch_transition"] = f"Play {spot['previous']} then {spot['expected']} slowly. Compare your landing note with the reference button."
+    if facts.get("scratch"):
+        exercises["even_edge"] = "Repeat the marked pluck with a lighter touch and compare the start to its neighbor."
+    context = {"style":style, "recording":observation, "possible_exercises":exercises}
+    if facts.get("spots"):
+        context["transition"] = {k:spot[k] for k in ("previous","expected")}
+    system = """You teach guitar. Choose a supplied exercise and adapt it to this student's recording.
+Give one short sentence in everyday English that tells them what to play or do and what to listen for.
+Use only supplied pitches and observations. Keep the musical goal of the chosen exercise. A key change or rest may be intentional.
+When the recording is unusable, the only action is to adjust the recording setup and try again."""
+    schema = feedback_schema({"permitted_focus":choices,"permitted_tone":[tone]})
+    if facts.get("quality"):
+        context = {"recording_problem":facts["message"]}
+        system = ("The student has a phone microphone. Turn the supplied recording advice into one plain sentence. "
+                  "Keep the same physical action and direction. Do not suggest buying equipment, a different technique, "
+                  "or changing the music. For clipping move the phone farther away; for quiet audio move it closer.")
+        schema["properties"] = {"instruction":schema["properties"]["instruction"]}
+        schema["required"] = ["instruction"]
+    else:
+        del schema["properties"]["tone_focus"]
+        schema["required"].remove("tone_focus")
+    try:
+        answer = json.loads(request_local(model, context, system, schema))
+        answer["tone_focus"] = tone
+        if facts.get("quality"):
+            answer.update(focus=choices[0], repetitions=3)
+    except (TypeError, ValueError) as exc:
+        raise StudioUnavailable("The local teacher returned an incomplete exercise. Please try again.") from exc
+    return json.dumps(answer)
+
+
+
+def request_local(model, context, instructions, schema):
+    port = int(os.getenv("FRETROOM_OLLAMA_PORT", "11434"))
+    payload = {
+        "model": model, "stream": False, "think": False, "keep_alive": "45s",
+        "format": schema,
+        "messages": [{"role":"system", "content":instructions},
+                     {"role":"user", "content":json.dumps(context, ensure_ascii=False)}],
+        "options": {"temperature":0, "num_predict":200, "num_ctx":4096},
+    }
+    req = Request(f"http://127.0.0.1:{port}/api/chat", data=json.dumps(payload).encode(),
+                  headers={"Content-Type":"application/json"})
+    try:
+        with urlopen(req, timeout=22) as response:
+            return json.load(response)["message"]["content"]
+    except (OSError, ValueError, KeyError) as exc:
+        raise StudioUnavailable("The local guitar teacher is unavailable. Your recording is saved.") from exc
+
+
 def request_coach(key, wav, instructions, context):
+    try:
+        import websocket
+    except ImportError as exc:
+        raise StudioUnavailable("Install the studio audio-model dependency to enable cloud listening.") from exc
     with wave.open(io.BytesIO(wav)) as f:
         pcm = f.readframes(f.getnframes())
     deadline = time.monotonic()+75
@@ -291,12 +380,7 @@ def request_coach(key, wav, instructions, context):
                 raise TimeoutError()
 
             tool = {"type":"function","name":"give_feedback","description":"Save the listening review for the student.",
-                    "parameters":{"type":"object","properties":{
-                        "focus":{"type":"string","enum":context["permitted_focus"]},
-                        "tone_focus":{"type":"string","enum":context["permitted_tone"]},
-                        "repetitions":{"type":"integer","minimum":3,"maximum":6},
-                        "instruction":{"type":"string","description":"One short practice or retake instruction in plain English."}},
-                        "required":["focus","tone_focus","repetitions","instruction"],"additionalProperties":False}}
+                    "parameters": feedback_schema(context)}
             wait_for("session.created")
             send("session.update",session={"type":"realtime","output_modalities":["text"],
                  "audio":{"input":{"format":{"type":"audio/pcm","rate":24000},
@@ -326,8 +410,6 @@ def request_coach(key, wav, instructions, context):
 
 def listen(path, mode, key):
     facts, wav = evidence(path, mode)
-    if not key:
-        raise StudioUnavailable("Connect the studio to OpenAI to review this recording.")
     style = "metal" if mode == "listen-metal" else "classical"
     quality = facts.get("quality")
     choices = [quality] if quality else coaching_choices(facts, style)
@@ -343,34 +425,55 @@ grading the player, and naming any pitch or score position absent from the facts
 in the instruction; the app has replay buttons. No references to how the recording was analyzed."""
     fields = ("duration","direction","tone","note_check","spots","scratch","attack","spacing","message","quality")
     context = {"style":style,"permitted_focus":choices,"permitted_tone":tones,**{k:facts[k] for k in fields if k in facts}}
+    local_model = os.getenv("FRETROOM_LOCAL_COACH", "").strip()
+    if local_model:
+        try:
+            raw = local_exercise(local_model, facts, style, choices)
+            return finish_review(facts, raw, context, local_model, "measured-audio")
+        except StudioUnavailable:
+            if not key:
+                raise
+    if not key:
+        raise StudioUnavailable("Connect a local AI teacher or configure cloud listening on the studio.")
     update_allowance(RESERVATION_USD, check_limit=True)
-    raw = request_coach(key,wav,system,context)
+    raw = request_coach(key, wav, system, context)
+    return finish_review(facts, raw, context, MODEL, "audio")
+
+
+def finish_review(facts, raw, context, model, model_input):
     try:
         start = raw.index("{")
         reply, _ = json.JSONDecoder().raw_decode(raw[start:])
         focus, reps = reply["focus"], reply["repetitions"]
-        if focus not in choices or type(reps) is not int or not 3 <= reps <= 6:
+        if focus not in context["permitted_focus"] or type(reps) is not int or not 3 <= reps <= 6:
             raise ValueError()
         tone_focus = reply["tone_focus"]
-        if tone_focus not in tones:
+        if tone_focus not in context["permitted_tone"]:
             raise ValueError()
         instruction = reply["instruction"].strip()
         if not 8 <= len(instruction) <= 260 or len(instruction.split()) > 38:
             raise ValueError()
-        if quality:
+        if facts.get("quality"):
+            if facts["quality"] == "clipped" and re.search(r"closer|nearer|(?:reduce|decrease|lower).{0,25}distance", instruction, re.I):
+                instruction = "Move the phone farther away and record the same phrase again."
             facts["exercise"] = instruction
         else:
             # Only the aligned score can name pitches. A generated exercise may suggest
             # other ways to play, but cannot introduce an unsupported score correction.
             cue, fallback = DRILLS[focus]
-            allowed = {spot[k] for spot in facts["spots"] for k in ("previous","detected","expected")}
+            allowed = {spot[k] for spot in facts["spots"] for k in ("previous","expected")}
             names = re.findall(r"\b[A-G](?:[#♯♭b])?[0-8]\b",instruction)
             unexpected = any(n.replace("#","♯") not in allowed for n in names)
             if unexpected or re.search(r"\b(?:measure|bar|beat)\s*#?\d+|\byou (?:missed|rushed|played|buzzed)",instruction,re.I):
                 instruction = fallback.format(reps=reps)
-            if focus == "change_key" and re.search(r"^(shift|transpose|move).*?(lower|higher|down|up)",instruction,re.I):
+            if focus == "pitch_transition":
+                spot = facts["spots"][0]
+                written = instruction.replace("#","♯")
+                if not all(spot[k] in written for k in ("previous","expected")):
+                    instruction = f"Play {spot['previous']} then {spot['expected']} slowly. Tap Hear {spot['expected']} and compare the note you land on."
+            if focus == "change_key" and not re.search(r"both|each key|two keys|then|compare|between", instruction, re.I):
                 instruction = fallback.format(reps=reps)
-            if focus == "count_space" and re.search(r"1[^a-zA-Z]{1,4}2",instruction):
+            if focus == "count_space" and re.search(r"1[^a-zA-Z]{1,4}2|seconds?|milliseconds?|half.beat|quarter.note",instruction,re.I):
                 instruction = fallback.format(reps=reps)
             if facts.get("scratch"):
                 instruction = re.sub(r"the first pluck","the marked pluck",instruction,flags=re.I)
@@ -386,7 +489,7 @@ in the instruction; the app has replay buttons. No references to how the recordi
             facts["listen_for"] = cue
             facts["exercise"] = instruction
         facts.update(focus=focus, repetitions=reps, review_version=2)
-        facts["model"] = MODEL
+        facts.update(model=model, model_input=model_input)
     except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
         raise StudioUnavailable("The model returned an incomplete listening review. Please try again.") from exc
     return facts

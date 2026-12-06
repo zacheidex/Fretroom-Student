@@ -1,6 +1,21 @@
 # Listening review validation
 
-## Current studio (0.9.0)
+## Current studio (0.9.1)
+
+A local studio can use Spotify Basic Pitch for polyphonic note transcription and Qwen3-14B through Ollama for the exercise. Qwen receives the aligned notes, timing or tone observations as text. It selects a supported exercise and adapts it to the take. The direct-audio alternative uses GPT-Realtime-2.1. A prepared example names the model that originally reviewed it.
+
+**Real performance check.** We shifted three short regions of Alisa Gladyseva’s recorded *Spanish Romance*, one semitone each, and compared the edited takes with the untouched performance. The edits move everything sounding in the region, including accompaniment. The performance is two semitones above the reference score. The app compared each edit in the performer’s key. [Original CC0 performance](https://commons.wikimedia.org/wiki/File:Romanza_espa%C3%B1ola.ogg)
+
+| Recording | Score location | Displayed result |
+| --- | --- | --- |
+| Original performance | — | Opening recognized, no wrong-note flag |
+| Region raised at 2.72 s | Measure 2, beat 2 | C5 heard, B4 expected, replay at 2.74 s |
+| Region lowered at 4.43 s | Measure 3, beat 2 | G4 heard, G♯4 expected, replay at 4.46 s |
+| Region raised at 6.06 s | Measure 4, beat 2 | Missed the edit |
+
+In the five controlled sample-based takes below, all five flags identified the right measure, beat and pitches. In the recorded performance, two of three edited regions were flagged and neither clean control received a pitch accusation. A one-semitone discrepancy is also explained as one fret higher or lower. The reference button plays the target in the performer’s key.
+
+## Direct cloud listening (0.9.0 and later)
 
 The full GPT-Realtime-2.1 model hears the first 30 seconds of new recordings and imports automatically in a connected studio. Spotify Basic Pitch aligns detected pitches to the Spanish Romance opening. The score has three melody beats per measure. Timing may vary with the player, so measure and beat come from the aligned note’s score index. A separate waveform check finds unusually noisy attacks compared with surrounding plucks. The model chooses which measured tone feature it hears and writes one practice instruction. For an unusable take it can ask for a clearer recording. [Published score](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=795)
 
@@ -55,6 +70,7 @@ Use the studio Python environment from the Android setup guide. These controls t
 
 ```sh
 python Verification/listening.test.py
+python Verification/listening-performance.py
 python Verification/listening-eq.py "$ANNOTATED_GUITAR_DIRECTORY"
 node Verification/student-room-review.cjs
 node Verification/portable-room.cjs

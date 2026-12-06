@@ -78,7 +78,7 @@ class Demo(BaseHTTPRequestHandler):
             return
         name = (path[len(prefix):] or "index.html") if path.startswith(prefix) else None
         if name=="api/status":
-            self.json_response(200,{"classical_ready":classical_ready,"ai_ready":bool(api_key)})
+            self.json_response(200,{"classical_ready":classical_ready,"ai_ready":bool(api_key or os.getenv("FRETROOM_LOCAL_COACH"))})
             return
         if name not in types or not (build/name).is_file():
             self.send_error(404)
@@ -127,9 +127,6 @@ class Demo(BaseHTTPRequestHandler):
                 raise ValueError("The audio upload was interrupted. Please try again.")
             digest=hashlib.sha256(body).hexdigest()
             if listening:
-                if not importlib.util.find_spec("websocket"):
-                    self.json_response(503,{"error":"The studio needs its audio-model dependency. Update the studio environment."})
-                    return
                 from listening_coach import listen, MODES, StudioUnavailable
                 from soundfile import LibsndfileError
                 mode = self.headers.get("X-Fretroom-Teachers")
@@ -197,7 +194,8 @@ with os.fdopen(os.open(state, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w"
                "pid": os.getpid(), "bind": args.bind, "port": server.server_port}, f)
 print(f"Private Wi-Fi preview: {url}", flush=True)
 print("Sample and recording uploads work here. Use USB localhost for live microphone practice.", flush=True)
-print(f"Classical analysis: {'ready' if classical_ready else 'unavailable'}; AI coaching: {'ready' if api_key else 'local feedback only'}",flush=True)
+coach=os.getenv("FRETROOM_LOCAL_COACH") or ("cloud" if api_key else "offline practice")
+print(f"Classical analysis: {'ready' if classical_ready else 'unavailable'}; studio teacher: {coach}",flush=True)
 try:
     server.serve_forever()
 except KeyboardInterrupt:

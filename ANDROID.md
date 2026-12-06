@@ -99,9 +99,18 @@ local service and restart it; a new private link is then generated.
 
 ## Listen with AI in the student studio
 
-In a connected studio, saving or importing a new take automatically sends the first 30 seconds to OpenAI. Classical mode checks the opening of Spanish Romance by default. Uncheck the score option for free practice. Previously saved takes can be reviewed individually. A successful review stays on the device and can be reopened offline. Lesson notes stay on the device.
+In a connected studio, saving or importing a new take automatically submits its first 30 seconds for AI review. Classical mode checks the opening of Spanish Romance by default. Uncheck the score option for free practice. Previously saved takes can be reviewed individually. A successful review stays on the device and can be reopened offline. Lesson notes stay on the device.
 
-The laptop sends 24 kHz mono PCM to GPT-Realtime-2.1 over a server-side WebSocket. Speech turn detection and speech noise reduction are disabled. The model hears the recording and writes a short exercise using the score matches and tone observations. The local pitch model locates notes in the published melody. The studio reserves $0.045 per in-flight request against its $2 listening allowance, then reconciles completed requests using the returned token counts. All three built-in examples have saved AI reviews. [Listening checks and model comparison](Verification/LISTENING.md)
+For a local teacher, install Ollama on the studio computer and pull the model once:
+
+```sh
+ollama pull qwen3:14b
+FRETROOM_LOCAL_COACH=qwen3:14b Build/classical-env/bin/python Tools/serve-student-private.py --bind 192.168.1.20 --port 8767
+```
+
+The studio uses Basic Pitch to follow the score and measures attacks and brightness in the recording. Qwen3 reads these observations and writes an exercise. It runs through the loopback Ollama API at port 11434. Set `FRETROOM_OLLAMA_PORT` when using another loopback port. The model unloads after 45 seconds of inactivity. A local review uses no API credits.
+
+With an OpenAI key, GPT-Realtime-2.1 can hear 24 kHz mono audio directly. When both teachers are configured, the studio tries the local teacher first and calls OpenAI if local inference fails. For exclusively local review, omit the key file and leave `OPENAI_API_KEY` and `OPENAI_KEY_FILE` unset. Cloud requests reserve $0.045 against the studio’s $2 listening allowance and reconcile returned token counts. The review names the model that answered. All three built-in examples have saved AI reviews. [Listening checks and model comparison](Verification/LISTENING.md)
 
 A paired Android installation connects directly to its studio. A public Android installation can opt in with **Use my Wi-Fi studio** when the server is advertised on the LAN as `guitar.local` on port 8767. The iOS project accepts the studio URL in **Private review server**.
 

@@ -6,7 +6,7 @@ Fretroom is a guitar practice room with a classical teacher and a metal teacher.
 
 <img src="Design/student-studio.png" width="240" alt="Fretroom student studio with the classical teacher, lesson notes and recording controls">
 
-A connected studio automatically sends the first 30 seconds of each new take to GPT-Realtime-2.1. The classical teacher checks the Spanish Romance opening by default. A matched pitch discrepancy gets a measure, beat and replay button. The teacher gives one practice instruction. All three examples include a saved AI review for offline use. [Listening tests and model comparison](Verification/LISTENING.md)
+A connected studio automatically reviews the first 30 seconds of each new take. A local Qwen teacher can run on the studio GPU, or the studio can send the audio to GPT-Realtime-2.1. The classical teacher checks the Spanish Romance opening by default. A matched pitch discrepancy gets a measure, beat and replay button. The teacher gives one practice instruction. All three examples include a saved AI review for offline use. [Listening tests and model comparison](Verification/LISTENING.md)
 
 ## Student demo
 

@@ -51,7 +51,7 @@ a monophonic tuner, not chord recognition.
 
 ## Privacy and implementation
 
-All three examples have a prepared AI review. For new takes, the paired APK automatically sends the first 30 seconds through the laptop to GPT-Realtime-2.1 when you stop recording. On a public APK, tap **Use my Wi-Fi studio** to use your local Fretroom server. The API key stays on the server. For a studio-specific download, build with `--with-private-studio`. [Private studio setup](../ANDROID.md)
+All three examples have a prepared AI review. For new takes, the paired APK automatically reviews the first 30 seconds through the laptop’s configured AI teacher when you stop recording. On a public APK, tap **Use my Wi-Fi studio** to use your local Fretroom server. The API key stays on the server. For a studio-specific download, build with `--with-private-studio`. [Private studio setup](../ANDROID.md)
 
 The WebView loads bundled assets only. No remote JavaScript can access its
 native bridge. Audio uses a single worker, preventing example playback and

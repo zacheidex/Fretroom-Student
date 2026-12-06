@@ -14,9 +14,9 @@ withChrome(async ({call, js, until, upload, errors}) => {
   assert.match(await js('listeningDetails.innerText'),/Measure 2, beat 3/);
   await upload("#importFile",wav);
   await until('takes.value.startsWith("import-") && !feedback.hidden ');
-  await until('listeningStatus.textContent.includes("gpt-realtime")',170000);
+  await until('listeningStatus.textContent.startsWith("AI review · ")',170000);
   const review=await js('listeningDetails.innerText');
-  assert.match(review,/G♯4/);assert.match(review,/G4/);assert.match(review,/3\.9 s/);assert.match(review,/Measure 2, beat 3/);
+  assert.match(review,/G♯4/);assert.match(review,/G4/);assert.match(review,/3\.9 s/);assert.match(review,/Measure 2, beat 3/);assert.match(review,/one fret lower/);
   await js('window.lastReferenceHz=null;const original=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){const osc=original.call(this);const start=osc.start.bind(osc);osc.start=(...args)=>{window.lastReferenceHz=osc.frequency.value;return start(...args);};return osc;};listeningDetails.querySelector(".text-button").click()');
   await until('Math.abs(window.lastReferenceHz-392)<.1');
   await js('listeningDetails.querySelector("button.secondary").click()');await until('Number(seek.value)>3');

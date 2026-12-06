@@ -1,6 +1,7 @@
 """Controlled listening checks. Runs with the private studio environment, without network access."""
 import sys
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -56,6 +57,26 @@ class ListeningTests(unittest.TestCase):
             self.assertEqual(result["status"],"insufficient")
             self.assertEqual(result["model"],"gpt-realtime-2.1")
             request.assert_called_once()
+
+    def test_local_teacher_and_cloud_recovery(self):
+        from listening_coach import StudioUnavailable
+        sf.write(self.wav,np.zeros(96000),24000)
+        prediction=json.dumps(dict(focus="quiet",tone_focus="uncertain",repetitions=3,
+                                   instruction="Move closer to the phone and repeat the phrase."))
+        with patch.dict(os.environ, {"FRETROOM_LOCAL_COACH":"qwen3:14b"}), patch("listening_coach.update_allowance") as charge, patch("listening_coach.request_coach",return_value=prediction) as cloud:
+            with patch("listening_coach.request_local",return_value=prediction):
+                result=listen(self.wav,"listen-metal",None)
+                self.assertEqual((result["model"],result["model_input"]),("qwen3:14b","measured-audio"))
+                charge.assert_not_called()
+                cloud.assert_not_called()
+            for failure in ("{}", StudioUnavailable("unavailable")):
+                with patch("listening_coach.request_local",return_value=failure,side_effect=failure if isinstance(failure,Exception) else None):
+                    result=listen(self.wav,"listen-metal","unused")
+                    self.assertEqual((result["model"],result["model_input"]),("gpt-realtime-2.1","audio"))
+                    with self.assertRaises(StudioUnavailable):
+                        listen(self.wav,"listen-metal",None)
+            self.assertEqual(cloud.call_count,2)
+            self.assertEqual(charge.call_count,2)
 
     def test_scratch_marker_is_localized_and_absent_on_clean_control(self):
         rate = 24000
