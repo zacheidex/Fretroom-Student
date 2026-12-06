@@ -51,7 +51,7 @@ a monophonic tuner, not chord recognition.
 
 ## Privacy and implementation
 
-The public APK keeps recordings and review measurements on the phone. It includes no studio address or API key. An optional self-hosted build supports server-side melody and timing analysis. To build that version, configure your studio, then pass `--with-private-studio` to the build script. That APK embeds the studio address. See the [private studio setup](../ANDROID.md).
+The public APK keeps recordings and review measurements on the phone. It includes no studio address or API key. The paired build adds **Listen with AI** in Studio. Tapping it sends the first 30 seconds of a saved take through the private computer to GPT-Audio. The model chooses a replay cue, exercise and repetition count. The studio measures brightness and uses Basic Pitch when the Spanish Romance reference is selected. The public APK includes prepared model reviews of both built-in examples. To build that version, configure your studio, then pass `--with-private-studio` to the build script. That APK embeds the studio address. See the [private studio setup](../ANDROID.md).
 
 The WebView loads bundled assets only. No remote JavaScript can access its
 native bridge. Audio uses a single worker, preventing example playback and

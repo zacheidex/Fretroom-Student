@@ -221,12 +221,12 @@
     const wavOpening=new Blob([header,clip],{type:"audio/wav"});
     if(address)result=await appleReview(wavOpening,address,teachers);
     else {
-    const res=await fetch("./api/analyze",{method:"POST",headers:{"Content-Type":"audio/wav","X-Fretroom-Teachers":teachers},body:wavOpening});
+    const res=await fetch(teachers.startsWith("listen-")?"./api/listen":"./api/analyze",{method:"POST",headers:{"Content-Type":"audio/wav","X-Fretroom-Teachers":teachers},body:wavOpening});
     const data=await res.json();if(!res.ok)throw Error(data.error||"The studio could not review this take.");result=data;
     }
    }else throw Error("Connect a studio to compare the melody.");
-   emit("analysis",{id,result,persisted:{}});
-  }catch(e){emit("analysisError",{id,message:e.message||"Review could not be completed."});}
+   emit("analysis",{id,request:teachers,result,persisted:{}});
+  }catch(e){emit("analysisError",{id,request:teachers,message:e.message||"Review could not be completed."});}
  }
  window.roomFinish=async()=>{await finish();stopPlayer();};
  window.roomImport=async file=>{

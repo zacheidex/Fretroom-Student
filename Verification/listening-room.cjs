@@ -1,0 +1,33 @@
+// Integration with a running, keyed private studio. Pass a controlled changed-note WAV.
+const assert = require("node:assert/strict");
+const withChrome = require("./chrome-session.cjs");
+const [url, wav] = process.argv.slice(2);
+if (!url || !wav) throw Error("Supply a private studio URL and the changed-note WAV.");
+withChrome(async ({call, js, until, upload, errors}) => {
+  const click = id => js(`document.getElementById(${JSON.stringify(id)}).click()`);
+  await call("Emulation.setDeviceMetricsOverride",{width:390, height:844, deviceScaleFactor:1, mobile:true});
+  await call("Page.navigate",{url});
+  await until('!!window.FretroomNative');
+  await js('document.querySelector("[data-tab=record]").click()');
+  await click("tryExample");
+  assert.match(await js('listeningStatus.textContent'), /Prepared example.*gpt-audio/);
+  await upload("#importFile",wav);
+  await until('takes.value.startsWith("import-") && !feedback.hidden && !requestListening.hidden');
+  await click("romanceScore");
+  await click("requestListening");
+  await until('listeningStatus.textContent.includes("gpt-audio")',170000);
+  const review=await js('listeningDetails.innerText');
+  assert.match(review,/G♯4/);assert.match(review,/G4/);assert.match(review,/3\.9 s/);assert.match(review,/target note/i);
+  await click("replayPitch");await until('Number(seek.value)>3');
+  await js('document.querySelector("[data-style=metal]").click()');
+  assert.doesNotMatch(await js('listeningDetails.innerText'), /G♯4/);
+  await js('document.querySelector("[data-style=classical]").click()');
+  assert.match(await js('listeningDetails.innerText'),/G♯4/);
+  await call("Page.reload");await until('!!window.FretroomNative');
+  await js('document.querySelector("[data-tab=record]").click()');
+  await until('takes.value.startsWith("import-") && !feedback.hidden');
+  await click("romanceScore");
+  assert.match(await js('listeningDetails.innerText'),/G♯4/);
+  assert.deepEqual(errors,[]);
+  console.log("Live audio review, saved take, replay, style isolation and persisted review passed.");
+}).catch(error=>{console.error(error.message);process.exitCode=1;});

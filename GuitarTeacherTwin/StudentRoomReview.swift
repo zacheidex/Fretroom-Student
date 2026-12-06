@@ -10,12 +10,13 @@ enum StudentRoomReview {
     }
 
     static func request(address: String, teachers: String, audio: Data) async throws -> [String: Any] {
+        let listening = ["listen-classical","listen-metal","listen-classical-romance"].contains(teachers)
         guard let entry = URL(string: address), let host = entry.host?.lowercased(),
               entry.user == nil, entry.password == nil, entry.query == nil, entry.fragment == nil,
               entry.scheme == "https" || (entry.scheme == "http" && isLocal(host)),
               entry.path == "/studio" || entry.lastPathComponent == "studio.html",
               audio.count >= 44, audio.count <= 8_000_000, audio.prefix(4) == Data("RIFF".utf8),
-              !teachers.isEmpty, teachers.split(separator: ",").allSatisfy({ ["jun","maya","theo","sora"].contains(String($0)) })
+              !teachers.isEmpty, listening || teachers.split(separator: ",").allSatisfy({ ["jun","maya","theo","sora"].contains(String($0)) })
         else { throw Failure(reason: "Enter a private studio address ending in /studio or /studio.html.") }
 
         let session = URLSession(configuration: .ephemeral)
@@ -28,7 +29,7 @@ enum StudentRoomReview {
               let resolved = http.url, resolved.scheme == entry.scheme, resolved.host?.lowercased() == host,
               resolved.port == entry.port, resolved.lastPathComponent == "studio.html"
         else { throw Failure(reason: "Could not reach the private studio on this Wi-Fi.") }
-        let endpoint = resolved.deletingLastPathComponent().appendingPathComponent("api").appendingPathComponent("analyze")
+        let endpoint = resolved.deletingLastPathComponent().appendingPathComponent("api").appendingPathComponent(listening ? "listen" : "analyze")
         var req = URLRequest(url: endpoint)
         req.httpMethod = "POST"
         req.httpBody = audio
@@ -39,7 +40,7 @@ enum StudentRoomReview {
         guard let body = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw Failure(reason: "The studio returned an unreadable review.")
         }
-        guard (result as? HTTPURLResponse)?.statusCode == 200, body["coaches"] != nil else {
+        guard (result as? HTTPURLResponse)?.statusCode == 200, body[listening ? "status" : "coaches"] != nil else {
             throw Failure(reason: body["error"] as? String ?? "The studio could not review this take.")
         }
         return body

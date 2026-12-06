@@ -278,7 +278,8 @@ public class MainActivity extends Activity {
                 .put("tonalFraction",detector.tonalFraction()).put("levels",levels).put("clipFraction",clipped/(double)samples).put("rms", Math.sqrt(energy / samples)).put("duration", samples / (double)rate);
     }
     private void analyzeTake(String id,String teachers){
-        if(!analyzing.compareAndSet(false,true)){emit(message("analysisError","id",id,"message","Another review is in progress. Try again shortly."));return;}
+        boolean listening = teachers.startsWith("listen-");
+        if(!analyzing.compareAndSet(false,true)){emit(message("analysisError","id",id,"request",teachers,"message","Another review is in progress. Try again shortly."));return;}
         emit(message("analysisStarted","id",id));
         new Thread(()->{
             HttpURLConnection connection=null;
@@ -291,7 +292,7 @@ public class MainActivity extends Activity {
                 } catch (FileNotFoundException noStudio) {
                     throw new ReviewException("This build reviews locally. A connected studio is needed for melody comparison.");
                 }
-                URL url=new URL(new URL(address),"api/analyze");connection=(HttpURLConnection)url.openConnection();
+                URL url=new URL(new URL(address),listening ? "api/listen" : "api/analyze");connection=(HttpURLConnection)url.openConnection();
                 connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(8000);connection.setReadTimeout(180000);
                 connection.setRequestMethod("POST");connection.setRequestProperty("Content-Type","audio/wav");connection.setRequestProperty("X-Fretroom-Teachers",teachers);
                 connection.setDoOutput(true);connection.setFixedLengthStreamingMode(audio.length);
@@ -299,6 +300,11 @@ public class MainActivity extends Activity {
                 int status=connection.getResponseCode();InputStream input=status==200?connection.getInputStream():connection.getErrorStream();
                 JSONObject result;try(InputStream in=input){result=new JSONObject(new String(readAll(in,2000000),StandardCharsets.UTF_8));}
                 if(status!=200)throw new ReviewException(result.optString("error","Review unavailable. Try again later."));
+                if (listening) {
+                    if (!result.has("status")) throw new ReviewException("Incomplete listening review. Try again.");
+                    emit(message("analysis","id",id,"request",teachers,"result",result));
+                    return;
+                }
                 JSONObject coaches = result.getJSONObject("coaches");
                 JSONObject persistence = new JSONObject();
                 for (String teacher : teachers.split(",")) {
@@ -312,7 +318,7 @@ public class MainActivity extends Activity {
                 }
                 result.remove("coach");
                 emit(message("analysis","id",id,"result",result,"persisted",persistence));
-            }catch(Exception e){emit(message("analysisError","id",id,"message",e instanceof ReviewException?e.getMessage():"Review unavailable. Keep your phone on the computer’s Wi-Fi and try again. Your recording is saved."));}
+            }catch(Exception e){emit(message("analysisError","id",id,"request",teachers,"message",e instanceof ReviewException?e.getMessage():"Review unavailable. Keep your phone on the computer’s Wi-Fi and try again. Your recording is saved."));}
             finally{if(connection!=null)connection.disconnect();analyzing.set(false);}
         },"Fretroom-review").start();
     }
@@ -406,7 +412,7 @@ public class MainActivity extends Activity {
             return recordings.readReview(id, teacher);
         }
         @JavascriptInterface public void analyze(String id, String teachers) {
-            if (teachers != null && teachers.matches("(jun|maya|theo|sora)(,(jun|maya|theo|sora)){0,3}")) {
+            if (teachers != null && (teachers.matches("(jun|maya|theo|sora)(,(jun|maya|theo|sora)){0,3}") || teachers.matches("listen-(classical(-romance)?|metal)"))) {
                 analyzeTake(id, teachers);
             }
         }

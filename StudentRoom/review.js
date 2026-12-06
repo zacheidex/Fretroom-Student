@@ -142,6 +142,11 @@ window.GuitarStudio = (() => {
    if(ctx.cue&&!ctx.drill&&!ctx.assigned)instruction+=` Use your lesson cue: “${ctx.cue}”.`;
    plan.push([name,instruction],["Record a second pass",marker?`Repeat the same passage and listen around ${marker.time.toFixed(1)} s in the first take. Decide which version better fits the phrase.`:"Play the same passage twice at the same tempo. Listen back for the detail you practiced."]);
   }
+  const spot=reference?.melody?.check_spots?.[0];
+  if(!metal && !m.quiet && spot){
+   title="Replay the melody transition";marker={time:spot.time};
+   observation=`At ${spot.time.toFixed(1)} s, the pitch model estimated ${spot.detected} where the opening suggests ${spot.expected}. Listen to the melody above the accompaniment.`;
+  }
   return {title,observation,marker,rows,plan,cue:ctx.cue};
  }
  return {teachers,review,timing,levels,pluckTimes};

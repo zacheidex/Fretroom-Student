@@ -48,6 +48,7 @@ import copy, hashlib
 # Bounded in-memory measurement cache lets the same take be reviewed by different teachers.
 # The cache contains measurements only and expires on restart; raw uploads remain temporary.
 measurement_cache=OrderedDict()
+listening_cache=OrderedDict()
 api_key=key_from_file(args.key_file)
 classical_ready=all(importlib.util.find_spec(module) for module in ("numpy","librosa","soundfile","basic_pitch","onnxruntime"))
 work=threading.Semaphore(1)
@@ -98,7 +99,9 @@ class Demo(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
     def do_POST(self):
-        if urlsplit(self.path).path!=prefix+"api/analyze":
+        route = urlsplit(self.path).path
+        listening = route == prefix+"api/listen"
+        if not listening and route != prefix+"api/analyze":
             self.send_error(404)
             return
         host=self.headers.get("Host","")
@@ -123,6 +126,29 @@ class Demo(BaseHTTPRequestHandler):
             if len(body)!=length:
                 raise ValueError("The audio upload was interrupted. Please try again.")
             digest=hashlib.sha256(body).hexdigest()
+            if listening:
+                from listening_coach import listen, MODES, StudioUnavailable
+                from soundfile import LibsndfileError
+                mode = self.headers.get("X-Fretroom-Teachers")
+                if mode not in MODES:
+                    raise ValueError("Choose a guitar studio.")
+                identity = (digest, mode)
+                if identity not in listening_cache:
+                    with tempfile.TemporaryDirectory(prefix="fretroom-audio-") as folder:
+                        recording = Path(folder)/"opening.wav"
+                        recording.write_bytes(body)
+                        try:
+                            listening_cache[identity] = listen(recording, mode, api_key)
+                        except LibsndfileError:
+                            raise ValueError("The studio could not read this WAV recording.") from None
+                        except StudioUnavailable as exc:
+                            self.json_response(503, {"error":str(exc)})
+                            return
+                    if len(listening_cache) > 16:
+                        listening_cache.popitem(last=False)
+                listening_cache.move_to_end(identity)
+                self.json_response(200, listening_cache[identity])
+                return
             if digest in measurement_cache:
                 facts=copy.deepcopy(measurement_cache[digest])
                 measurement_cache.move_to_end(digest)

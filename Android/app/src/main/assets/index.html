@@ -54,11 +54,17 @@
  </section>
  <section id="feedback" class="lesson-review" hidden aria-label="Teacher feedback">
   <div class="heading"><h2 id="reviewHeading"></h2></div>
+  <div class="card review-card" id="listeningCard">
+   <h3>Listening review</h3><p id="listeningStatus" class="small muted" role="status"></p>
+   <label id="scoreOption" hidden><input type="checkbox" id="romanceScore"> Compare the Spanish Romance opening</label>
+   <button id="requestListening" class="secondary" hidden>Listen with AI</button>
+   <dl id="listeningDetails"></dl><button id="replayPitch" class="secondary" hidden>Replay note</button>
+  </div>
   <div class="card review-card"><h3 id="finding"></h3><p id="sharedObservation"></p><button id="replayMoment" class="secondary" hidden></button><dl id="categories"></dl></div>
   <h3 class="plan-heading">Your next practice</h3><ol id="exercisePlan" class="card"></ol>
   <button id="openDrill" class="secondary">Open practice drill</button><p id="appliedCue" class="lesson-cue" hidden></p>
  </section>
- <details class="privacy"><summary>About your feedback</summary><p>The two teachers are simulated. Timing and level are measured on this device. Listening prompts help you check tone and articulation by ear. Lesson notes stay with the teacher you selected.</p><p>The Spanish Romance example includes a prepared melody comparison. The metal example is a synthesized picking study with written rests.</p><button id="compareMelody" class="secondary" hidden>Compare Spanish Romance with studio</button><p id="referenceStatus" class="small muted" role="status"></p></details>
+ <details class="privacy"><summary>About your feedback</summary><p>The two teachers are simulated. Timing and level are measured on this device. Live listening sends up to 30 seconds of the selected recording to OpenAI through the private studio. Brightness is measured across the two halves. A change of notes or microphone position can affect it. The optional pitch model compares the opening melody only. Lesson notes stay with the teacher you selected.</p><p>The Spanish Romance example includes a prepared melody comparison. The metal example is a synthesized picking study with written rests.</p><button id="compareMelody" class="secondary" hidden>Compare Spanish Romance with studio</button><p id="referenceStatus" class="small muted" role="status"></p></details>
 </section>
 <section id="tunerTab" class="tab-panel" hidden aria-label="Tuner">
  <div class="heading"><h1>Tuner</h1><span class="muted">A = 440 Hz</span></div>

@@ -22,7 +22,7 @@ with zipfile.ZipFile(ios,'w',zipfile.ZIP_DEFLATED,compresslevel=7) as out:
         for p in sorted((root/folder).rglob('*')):
             if p.is_file() and not any(part.startswith('.') or part=='xcuserdata' for part in p.relative_to(root).parts):
                 out.write(p,'Fretroom iOS/'+str(p.relative_to(root)))
-    editable=[root/'Tools/build-student-room.py',root/'Android/spanish-romance-example.json',root/'Android/student-examples.json']
+    editable=[root/'Tools/build-student-room.py',root/'Android/spanish-romance-example.json',root/'Android/student-examples.json',root/'Android/listening-examples.json']
     editable.extend((root/'StudentRoom').glob('*.js'))
     editable.append(root/'StudentRoom/room.css')
     editable.extend((root/'Android/app/src/main/assets').glob('*'))

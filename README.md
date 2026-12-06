@@ -6,6 +6,8 @@ Fretroom is a guitar practice room with a classical teacher and a metal teacher.
 
 <img src="Design/student-studio.png" width="240" alt="Fretroom student studio with the classical teacher, lesson notes and recording controls">
 
+Connected studios offer **Listen with AI** for your own takes. Choose **Compare the Spanish Romance opening** for timestamped pitch checks. Both built-in examples have a prepared model review that works offline. [Listening test results](Verification/LISTENING.md)
+
 ## Student demo
 
 The release includes the signed Android APK and the iOS Xcode project. [Download the apps](https://github.com/zacheidex/Fretroom-Student/releases/latest).

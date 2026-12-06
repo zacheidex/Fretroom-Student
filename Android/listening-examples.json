@@ -1,0 +1,46 @@
+{
+  "romance-example": {
+    "status": "reviewed",
+    "duration": 24.0,
+    "direction": "similar",
+    "brightness_delta_db": -0.8,
+    "tone": "The two halves have similar overall brightness.",
+    "note_check": "The opening melody was recognized. No specific wrong note was flagged. The opening aligns +2 semitones from the reference.",
+    "spots": [],
+    "reference": "romance",
+    "spacing": {
+      "time": 0.17,
+      "gap_ms": 640,
+      "typical_ms": 195
+    },
+    "shift_semitones": 2,
+    "reference_recognized": true,
+    "focus": "change_key",
+    "repetitions": 4,
+    "listen_for": "Sing the opening three melody notes with playback. Listen for their shape as you move the same phrase between keys.",
+    "exercise": "Play the first three melody notes in the recorded key, then in the reference key. Repeat 4 times. Listen for the same intervals in both versions.",
+    "model": "gpt-audio-1.5",
+    "audio_sha256": "f96710019616c41c2c445f57359263d271809d40b8cff749942430c38f409c41"
+  },
+  "metal-example": {
+    "status": "reviewed",
+    "duration": 6.0,
+    "direction": "similar",
+    "brightness_delta_db": -0.2,
+    "tone": "The two halves have similar overall brightness.",
+    "note_check": "No score selected. Note accuracy was not assessed.",
+    "spots": [],
+    "reference": "none",
+    "spacing": {
+      "time": 1.65,
+      "gap_ms": 445,
+      "typical_ms": 150
+    },
+    "focus": "count_space",
+    "repetitions": 4,
+    "listen_for": "Replay the marked space. Keep counting as the sound drops away, then listen for the next pick.",
+    "exercise": "Loop the group on each side of the space 4 times. Count through the gap out loud. On playback, check whether the returning attack lands on the subdivision you intended.",
+    "model": "gpt-audio-1.5",
+    "audio_sha256": "88c544cda364d78b4ee6939ae462affaecfd3421082e39b95a8d34544e713850"
+  }
+}

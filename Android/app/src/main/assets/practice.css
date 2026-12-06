@@ -14,11 +14,11 @@
 .review-jumps button {color:var(--forest);font-size:13px;font-weight:600;min-height:44px;background:transparent;padding:0 3px;text-decoration:underline;text-underline-offset:4px}
 .review-section {margin:0 0 24px}
 .review-section>h3 {font:22px Georgia,serif;letter-spacing:-.4px;margin:0 0 11px;scroll-margin:12px}
-#categories,#teacherCards {padding:0 16px;margin:0}
-#categories>div,.teacher-tip {padding:14px 0}
-#categories>div+div,.teacher-tip+.teacher-tip {border-top:1px solid var(--line)}
-#categories dt,#exercisePlan strong {color:var(--forest);font-size:14px;font-weight:650}
-#categories dd,.observation,#exercisePlan p {font-size:14px;line-height:1.5;margin:4px 0 0}
+:is(#categories,#listeningDetails),#teacherCards {padding:0 16px;margin:0}
+:is(#categories,#listeningDetails)>div,.teacher-tip {padding:14px 0}
+:is(#categories,#listeningDetails)>div+div,.teacher-tip+.teacher-tip {border-top:1px solid var(--line)}
+:is(#categories,#listeningDetails) dt,#exercisePlan strong {color:var(--forest);font-size:14px;font-weight:650}
+:is(#categories,#listeningDetails) dd,.observation,#exercisePlan p {font-size:14px;line-height:1.5;margin:4px 0 0}
 .faculty-heading {display:flex;align-items:center;gap:11px}
 .headshot {width:54px;height:54px;flex:none;border-radius:50%;overflow:hidden;position:relative;background:var(--sage)}
 .headshot img {width:240%;height:auto;position:absolute;right:-10%;top:-8%}
@@ -58,10 +58,12 @@
 .recorder .record-level{margin:12px 0 6px}.recorder #recordStatus{margin:4px 0 12px}
 #tryExample,#importTake{min-height:42px;margin:3px 8px 0 0}
 .lesson-review>.heading h2{font:26px Georgia,serif}.review-card h3,.plan-heading{font:21px Georgia,serif;margin:0 0 8px}
-#sharedObservation{margin:0;font-size:15px;line-height:1.5}.review-card #categories{padding:0;margin:10px 0 0}
-.review-card #categories:empty{display:none}.review-card #categories>div{padding:9px 0 0}
+#sharedObservation{margin:0;font-size:15px;line-height:1.5}.review-card :is(#categories,#listeningDetails){padding:0;margin:10px 0 0}
+.review-card :is(#categories,#listeningDetails):empty{display:none}.review-card :is(#categories,#listeningDetails)>div{padding:9px 0 0}
 #replayMoment{min-height:40px;margin-top:10px}
 .lesson-cue{padding:9px 13px;border-left:3px solid #b28d51;font:15px/1.5 Georgia,serif;overflow-wrap:anywhere}
 #exercisePlan{margin-bottom:12px}#exercisePlan p{overflow-wrap:anywhere}
 #referenceStatus:empty{display:none}
 @media(max-width:370px){#recordTab>.heading{flex-wrap:wrap}}
+
+#scoreOption{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px}#scoreOption input{width:auto}#listeningDetails dd{margin-inline-start:0}#listeningCard{margin-bottom:12px}#listeningCard button{margin-top:6px}

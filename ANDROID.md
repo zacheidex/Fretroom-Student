@@ -97,7 +97,13 @@ Rebuild after HTML/JavaScript changes and restart after Python changes. Refresh
 the phone page. If the computer's Wi-Fi address changes, update `--bind` in the
 local service and restart it; a new private link is then generated.
 
-## How feedback works
+## Listen with AI in the student studio
+
+Open **Studio**, record or import a take and select **Listen with AI**. Select **Compare the Spanish Romance opening** to check melody notes. The browser studio, configured iOS app and paired Android build send the first 30 seconds to the chosen private studio. The studio sends a 24 kHz mono WAV to GPT-Audio with storage disabled for the request. Lesson notes stay on the device. A successful review is saved on the device and an in-memory cache avoids duplicate requests to a running server. Both public mobile downloads include two prepared example reviews.
+
+The studio measures brightness over time, looks for consistent changes between attacks and tails and optionally aligns pitches using Basic Pitch. The audio model selects a replay cue, an exercise and its repetition count from the options supported by these findings. Each live request reserves $0.03 against a separate $2 listening allowance across restarts. [Listening checks and limitations](Verification/LISTENING.md)
+
+## How the original classical review page works
 
 - The browser decodes the recording and sends mono 22.05 kHz PCM audio to the
   private computer. It selects the stronger channel to avoid stereo phase
