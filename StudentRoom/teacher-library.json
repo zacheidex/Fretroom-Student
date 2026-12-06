@@ -1,0 +1,72 @@
+{
+  "barre": {
+    "title": "Two-string barre", "styles": ["classical", "metal"],
+    "keywords": "barr[eé]|bar chord|muted chord|dead string",
+    "isolate": "Lay your index across the top two strings at fret 5. Pluck each string, release, and reset three times.",
+    "apply": "Play just the barred strings of your chord, then add the other fingers one at a time. Try the chord change twice.",
+    "check": "Can you hear both strings ring clearly before you change chords?"
+  },
+  "reach": {
+    "title": "Relaxed finger reach", "styles": ["classical", "metal"],
+    "keywords": "stretch|reach|finger independence|pinky|little finger",
+    "isolate": "On one string, play frets 7, 8 and 9 with index, middle and ring. Release between notes. Add fret 10 with your little finger only if comfortable.",
+    "apply": "Find the widest move in your phrase. Play the two notes slowly, letting the hand shift if that feels easier.",
+    "check": "Can you repeat the move twice with a relaxed hand? Keep the span comfortable."
+  },
+  "pima": {
+    "title": "Even P–I–M–A arpeggios", "styles": ["classical"],
+    "keywords": "p[ –-]?i[ –-]?m[ –-]?a|arpeggio|fingerpick",
+    "isolate": "On open strings 6, 3, 2 and 1, play thumb, index, middle and ring. Play four slow cycles, one four-note group per beat.",
+    "apply": "Hold a chord from your piece. Play four P–I–M–A cycles on it, then change chords while keeping the same pulse.",
+    "check": "Listen across the ring-finger-to-thumb restart. Is that space the same length as the others?", "pattern":"pima"
+  },
+  "tremolo": {
+    "title": "Even tremolo", "styles": ["classical"],
+    "keywords": "tremolo|p[ –-]?a[ –-]?m[ –-]?i",
+    "isolate": "Play an open bass with the thumb, then the first string with ring, middle and index. Repeat four times, one four-note group per beat.",
+    "apply": "Keep the three treble plucks on one melody note as you change the bass. Then try the first two bass notes of your passage.",
+    "check": "Can you follow the treble line across the bass change?", "pattern":"tremolo"
+  },
+  "voicing": {
+    "title": "Melody over bass", "styles": ["classical"],
+    "keywords": "melody|balance|voic(e|ing)|bring out",
+    "isolate": "Play the top two melody notes alone. Hum them, then add the bass at a softer level.",
+    "apply": "Play one bar with its accompaniment. Record it once, then sing the melody along with playback.",
+    "check": "Can you still follow the top line when the bass enters?"
+  },
+  "alternate": {
+    "title": "Even alternate picking", "styles": ["metal"],
+    "keywords": "alternate|down.?up|uneven pick|sixteenth",
+    "isolate": "Pick four down-up pairs on an open low string. Start slowly and count each pair aloud.",
+    "apply": "Take four notes from the riff. Keep the down-up motion going as you move onto the next string.",
+    "check": "Can you hear each upstroke as clearly as the downstroke?", "pattern":"alternate"
+  },
+  "muting": {
+    "title": "Palm-muted releases", "styles": ["metal"],
+    "keywords": "mut(e|ed|ing)|chug|ringing strings",
+    "isolate": "On the low E string, alternate two palm-muted picks with two open picks at the same volume.",
+    "apply": "Play the group on either side of a written rest. Count through the rest and bring the next pick in on pulse.",
+    "check": "Can you hear where the last note ends and the next attack begins?"
+  },
+  "crossing": {
+    "title": "Two-string picking", "styles": ["metal"],
+    "keywords": "string cross|string chang|string skip|inside pick|outside pick",
+    "isolate": "Alternate down and up on two adjacent open strings. Play two notes per string for four passes.",
+    "apply": "Loop the last two notes before a string change in your riff and the first two after it.",
+    "check": "Does the first pick on the new string arrive with the same spacing?"
+  },
+  "transition": {
+    "title": "Two-note landing", "styles": ["classical","metal"],
+    "keywords": "wrong note|pitch accuracy|landing pitch",
+    "isolate": "Sing the target pitch. Play the preceding note and the target slowly three times.",
+    "apply": "Start one beat before the change. Play through it, add back the accompaniment and record a new take.",
+    "check": "Does the last note match the pitch you sang?"
+  },
+  "attack": {
+    "title": "Match two plucks", "styles": ["classical","metal"],
+    "keywords": "scratch|attack clarity|scratchy tone",
+    "isolate": "Repeat one note gently, then play its neighbor. Listen to the start of each note.",
+    "apply": "Record the short phrase twice in the same spot. Compare the marked attack with the next one.",
+    "check": "Can you give both notes a similarly clear start?"
+  }
+}

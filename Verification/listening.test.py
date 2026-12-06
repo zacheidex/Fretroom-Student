@@ -1,6 +1,7 @@
 """Controlled listening checks. Runs with the private studio environment, without network access."""
 import sys
 import json
+import base64
 import os
 import tempfile
 import unittest
@@ -89,6 +90,25 @@ class ListeningTests(unittest.TestCase):
             facts["scratch"]={"time":3.1}
             review=json.loads(local_exercise("local", facts, "metal", ["even_edge"]))
             self.assertEqual(review["tone_focus"],"scratch")
+
+    def test_lesson_fields_and_cloud_fallback(self):
+        from listening_coach import read_lesson, assignment_choices
+        def encoded(brief):
+            return base64.b64encode(json.dumps({"version":1,**brief}).encode()).decode()
+        lesson=read_lesson(encoded({"goal":"barre","bpm":56,"cue":"My private lesson cue"}),"classical")
+        self.assertEqual(lesson["bpm"],56)
+        with self.assertRaises(ValueError):
+            read_lesson(encoded({"goal":"pima"}),"metal")
+        with self.assertRaises(ValueError):
+            read_lesson(encoded({"cue":"x"*321}),"classical")
+        self.assertEqual(assignment_choices("classical",{"quality":"quiet"},lesson),[])
+        result={"spots":[],"reference_recognized":True,"direction":"similar","tone":"Even","status":"reviewed"}
+        raw=json.dumps(dict(focus="repeat_control",tone_focus="brightness",repetitions=3,instruction="Play the phrase again softly."))
+        with patch("listening_coach.evidence",return_value=(result,b"wav")),patch("listening_coach.update_allowance"),patch.dict(os.environ,{"FRETROOM_LOCAL_COACH":""}),patch("listening_coach.request_coach",return_value=raw) as cloud:
+            review=listen(self.wav,"listen-classical","unused",lesson)
+        self.assertEqual(review["practice_plan"]["id"],"barre")
+        self.assertNotIn(lesson["cue"],str(cloud.call_args))
+        self.assertNotIn(lesson["cue"],str(review))
 
     def test_scratch_marker_is_localized_and_absent_on_clean_control(self):
         rate = 24000

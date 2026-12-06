@@ -1,6 +1,28 @@
 # Listening review validation
 
-## Current studio (0.9.1)
+## Teaching twins (0.10.0)
+
+The same Spanish Romance take was submitted to the live local studio with different lesson profiles. In every classical run, the audio review flagged G♯4 at measure 2, beat 3 and identified G4 as the target. A separate Qwen prompt selected the exercise and its stage. The passages below describe the supplied test cues.
+
+| Student lesson context | Next exercise from the twin |
+| --- | --- |
+| First two-string barre at 54 BPM | Isolate the two strings, pluck each, then reset |
+| Same goal and tempo, request to use the movement in a chord change | Try the barre in the piece and add the other fingers one at a time |
+| Written cue describing thumb, index, middle and ring taking turns across four strings, with no exercise selected | P–I–M–A on open strings |
+| Written cue describing two strings at one fret with the index finger, with no exercise selected | Two-string barre |
+| Finger reach selected | Three adjacent frets, adding the little finger only if comfortable |
+| No lesson context on the changed-note take | Practice the two-note landing |
+| Metal study, previously practiced palm muting, request to return to the riff | Count through the rest and practice the re-entry in the piece |
+
+The Android emulator opened the assigned P–I–M–A practice drill at the lesson tempo, remembered the exercise marked practiced and showed a different plan when the same take was reviewed with a new focus. Jun and Rin kept separate practice histories. The HTTP and simulated iOS-bridge checks verified opt-in cue sharing, omission of the rest of the notes, and withdrawal of the cue on re-review. The cloud fallback receives the recording observations without the lesson brief.
+
+For the live browser check, start a local Qwen studio and run:
+
+```sh
+node Verification/teacher-twin-room.cjs "$STUDIO_URL" Build/Validation/romance-wrong-note.wav
+```
+
+## Local listening studio (0.9.1 and later)
 
 A local studio can use Spotify Basic Pitch for polyphonic note transcription and Qwen3-14B through Ollama for the exercise. Qwen receives the aligned notes, timing or tone observations as text. It selects a supported exercise and adapts it to the take. The direct-audio alternative uses GPT-Realtime-2.1. A prepared example names the model that originally reviewed it.
 

@@ -45,6 +45,7 @@ for key, take in examples.items():
     if listening[key]["audio_sha256"] != take["audio_sha256"]:
         raise ValueError("The prepared model review belongs to a different recording.")
 (assets / "example.js").write_text("window.RomanceExample = " + json.dumps({"facts":example["facts"]}) + ";\nwindow.StudioExamples=" + json.dumps(examples) + ";\n" +
+    "window.TeacherExercises=" + (ROOT/"StudentRoom/teacher-library.json").read_text() + ";\n" +
     "window.ListeningExamples=" + json.dumps(listening) + ";\n" +
     "window.FretroomOnDeviceReviews = " + json.dumps(not args.with_private_studio) + ";\n")
 

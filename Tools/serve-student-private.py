@@ -127,18 +127,20 @@ class Demo(BaseHTTPRequestHandler):
                 raise ValueError("The audio upload was interrupted. Please try again.")
             digest=hashlib.sha256(body).hexdigest()
             if listening:
-                from listening_coach import listen, MODES, StudioUnavailable
+                from listening_coach import listen, read_lesson, MODES, StudioUnavailable
                 from soundfile import LibsndfileError
                 mode = self.headers.get("X-Fretroom-Teachers")
                 if mode not in MODES:
                     raise ValueError("Choose a guitar studio.")
-                identity = (digest, mode)
+                lesson = read_lesson(self.headers.get("X-Fretroom-Lesson"), "metal" if mode == "listen-metal" else "classical")
+                lesson_digest = hashlib.sha256(json.dumps(lesson, sort_keys=True).encode()).digest()
+                identity = (digest, mode, lesson_digest)
                 if identity not in listening_cache:
                     with tempfile.TemporaryDirectory(prefix="fretroom-audio-") as folder:
                         recording = Path(folder)/"opening.wav"
                         recording.write_bytes(body)
                         try:
-                            listening_cache[identity] = listen(recording, mode, api_key)
+                            listening_cache[identity] = listen(recording, mode, api_key, lesson)
                         except LibsndfileError:
                             raise ValueError("The studio could not read this WAV recording.") from None
                         except StudioUnavailable as exc:

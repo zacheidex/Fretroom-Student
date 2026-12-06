@@ -28,6 +28,10 @@ window.GuitarStudio = (() => {
    [/alternate|picking|sixteenth|16th|speed/i,"Even out alternate picking","Play four down-up pairs on one string. Accent only the first attack, then move the pattern to two strings."]
   ]
  };
+ for(const key of ["barre","reach"]){
+  const drill=window.TeacherExercises?.[key];
+  if(drill)for(const style of drill.styles)drills[style].unshift([new RegExp(drill.keywords,"i"),drill.title,drill.isolate]);
+ }
  function context(style,raw) {
   const lines=raw.split(/[\n;]+/).map(s=>s.replace(/^\s*[-*#]+\s*/, "").trim()).filter(Boolean);
   const focus=lines.find(s=>/^(focus|goal|priority)\s*:/i.test(s)) || lines.find(s=>drills[style].some(([re])=>re.test(s))) || lines[0] || "";
@@ -149,5 +153,5 @@ window.GuitarStudio = (() => {
   }
   return {title,observation,marker,rows,plan,cue:ctx.cue};
  }
- return {teachers,review,timing,levels,pluckTimes};
+ return {teachers,review,timing,levels,pluckTimes,context};
 })();

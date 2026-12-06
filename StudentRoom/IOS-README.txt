@@ -13,7 +13,9 @@ metal study. Tap a timestamp to replay a marked passage.
 
 Open Lesson notes to paste or import a UTF-8 .txt or .md file. Save notes to apply
 them to this teacher. Use a goal, bar range, tempo or an explicit “Exercise:” line.
-Notes stay on-device. All three examples have a prepared AI review.
+Choose an exercise focus such as two-string barre, relaxed reach or P–I–M–A.
+Reviews use the focus, tempo and last exercise marked practiced. The optional
+written cue goes to the local studio teacher. All three examples have a prepared AI review.
 
 In Private review server, enter your studio URL ending in /studio. A connected
 studio reviews the first 30 seconds automatically using its local AI teacher or OpenAI.

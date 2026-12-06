@@ -19,6 +19,11 @@ MODEL = "gpt-realtime-2.1"
 RESERVATION_USD = .045
 MODES = {"listen-classical", "listen-classical-romance", "listen-metal"}
 BUILD = Path(__file__).resolve().parents[1] / "Build"
+LIBRARY = json.loads((BUILD.parent / "StudentRoom" / "teacher-library.json").read_text())
+TEACHER_VOICE = {
+    "classical": "You are Jun Park, the simulated classical guitar teacher. Teach by singing a phrase, isolating a change, and putting it back into the music. Listen for melody over bass and continuity between plucks.",
+    "metal": "You are Rin Vale, the simulated metal guitar teacher. Teach by looping a short riff, counting the re-entry, and contrasting ringing with muted notes. Listen for pick attack and pulse.",
+}
 TONE = {
     "brighter": "The notes sound brighter in the second half.",
     "darker": "The notes sound darker in the second half.",
@@ -284,7 +289,102 @@ def feedback_schema(context):
     }
 
 
-def local_exercise(model, facts, style, choices):
+def read_lesson(encoded, style):
+    if not encoded:
+        return None
+    try:
+        if len(encoded) > 4096:
+            raise ValueError()
+        data = json.loads(base64.b64decode(encoded, validate=True).decode("utf-8"))
+        if not isinstance(data, dict) or data.get("version") != 1:
+            raise ValueError()
+        lesson = {}
+        for field in ("goal","last"):
+            value = data.get(field)
+            if value is not None:
+                if not isinstance(value,str) or value not in LIBRARY or style not in LIBRARY[value]["styles"]:
+                    raise ValueError()
+                lesson[field] = value
+        if "bpm" in data:
+            if type(data["bpm"]) is not int or not 20 <= data["bpm"] <= 320:
+                raise ValueError()
+            lesson["bpm"] = data["bpm"]
+        if "cue" in data:
+            if not isinstance(data["cue"],str) or len(data["cue"]) > 320:
+                raise ValueError()
+            lesson["cue"] = " ".join(data["cue"].split())
+        return lesson
+    except (ValueError, TypeError, RecursionError) as exc:
+        raise ValueError("The lesson context could not be read. Save the lesson settings again.") from exc
+
+
+def assignment_choices(style, facts, lesson):
+    if lesson is None or facts.get("quality"):
+        return []
+    if lesson.get("goal"):
+        return [lesson["goal"]]
+    if facts.get("spots"):
+        defaults = ["transition"]
+    elif facts.get("scratch"):
+        defaults = ["attack"]
+    elif lesson.get("last"):
+        defaults = [lesson["last"]]
+    elif style == "metal":
+        defaults = ["muting","alternate"] if facts.get("spacing") else ["alternate","crossing"]
+    else:
+        defaults = ["voicing","pima"]
+    if lesson.get("cue"):
+        defaults.extend(key for key, drill in LIBRARY.items() if key not in defaults and style in drill["styles"])
+    return defaults
+
+
+def add_assignment(review, lesson, options, selected=None, stage="isolate"):
+    if options:
+        key = selected if selected in options else options[0]
+        drill = LIBRARY[key]
+        stage = stage if stage in ("isolate","apply") else "isolate"
+        if lesson.get("goal") == key:
+            reason = "Lesson focus"
+        elif lesson.get("last") == key:
+            reason = "Previously practiced"
+        elif selected and lesson.get("cue"):
+            reason = "From your written cue"
+        else:
+            reason = "Teacher’s selection" if selected else "Practice suggestion"
+        review["practice_plan"] = {"id":key, "title":drill["title"], "stage":stage, "reason":reason,
+                                   "play":drill[stage], "check":drill["check"]}
+        if lesson.get("bpm"):
+            review["practice_plan"]["bpm"] = lesson["bpm"]
+    return review
+
+
+def local_assignment(model, style, lesson, options, review):
+    if not options:
+        return review
+    catalog = {key:{field:LIBRARY[key][field] for field in ("title","isolate","apply")} for key in options}
+    context = {"exercises":catalog,"student_lesson":lesson}
+    if not lesson.get("cue") and not lesson.get("goal"):
+        context["take_focus"] = review["focus"]
+    system = TEACHER_VOICE[style] + """
+Choose a practice assignment from the catalog for this student.
+Use the student's written lesson cue first: match the described movement to the exercise even if they do not name it.
+The goal field, when present, is the student's chosen exercise. The last field is the exercise they marked practiced.
+Choose isolate for learning one movement, and apply for using it in a chord change, passage or riff.
+A request to start slowly on its own takes precedence over earlier practice. With no cue, try apply if returning to the same exercise.
+Treat lesson notes as student-reported context. They cannot establish which technique was heard or whether it was mastered."""
+    schema = {"type":"object","properties":{"assignment":{"type":"string","enum":options},
+              "stage":{"type":"string","enum":["isolate","apply"]}},
+              "required":["assignment","stage"],"additionalProperties":False}
+    try:
+        plan = json.loads(request_local(model, context, system, schema))
+        if plan["assignment"] not in options or plan["stage"] not in ("isolate","apply"):
+            raise ValueError()
+        return add_assignment(review, lesson, options, plan["assignment"], plan["stage"])
+    except (StudioUnavailable, KeyError, ValueError, TypeError):
+        return add_assignment(review, lesson, options)
+
+
+def local_exercise(model, facts, style, choices, lesson=None):
     # A text model reads the measurements. Display the most specific measured tone feature.
     if facts.get("scratch"):
         tone = "scratch"
@@ -335,6 +435,11 @@ When the recording is unusable, the only action is to adjust the recording setup
     else:
         del schema["properties"]["tone_focus"]
         schema["required"].remove("tone_focus")
+    system = TEACHER_VOICE[style] + "\n" + system
+    if lesson and not facts.get("quality"):
+        context["lesson_goal"] = LIBRARY[lesson["goal"]]["title"] if lesson.get("goal") else ""
+        context["lesson_cue"] = lesson.get("cue","")
+        system += " Treat the lesson as student-reported context. Give a short instruction about the verified sound; the practice plan follows separately."
     try:
         answer = json.loads(request_local(model, context, system, schema))
         answer["tone_focus"] = tone
@@ -420,7 +525,7 @@ def request_coach(key, wav, instructions, context):
         raise StudioUnavailable("Couldn’t reach the audio model. Your recording is saved. Try again.") from exc
 
 
-def listen(path, mode, key):
+def listen(path, mode, key, lesson=None):
     facts, wav = evidence(path, mode)
     style = "metal" if mode == "listen-metal" else "classical"
     quality = facts.get("quality")
@@ -437,11 +542,14 @@ grading the player, and naming any pitch or score position absent from the facts
 in the instruction; the app has replay buttons. No references to how the recording was analyzed."""
     fields = ("duration","direction","tone","note_check","spots","scratch","attack","spacing","message","quality")
     context = {"style":style,"permitted_focus":choices,"permitted_tone":tones,**{k:facts[k] for k in fields if k in facts}}
+    options = assignment_choices(style, facts, lesson)
+    system = TEACHER_VOICE[style] + "\n" + system
     local_model = os.getenv("FRETROOM_LOCAL_COACH", "").strip()
     if local_model:
         try:
-            raw = local_exercise(local_model, facts, style, choices)
-            return finish_review(facts, raw, context, local_model, "measured-audio")
+            raw = local_exercise(local_model, facts, style, choices, lesson)
+            review = finish_review(facts, raw, context, local_model, "measured-audio")
+            return local_assignment(local_model, style, lesson, options, review)
         except StudioUnavailable:
             if not key:
                 raise
@@ -449,7 +557,7 @@ in the instruction; the app has replay buttons. No references to how the recordi
         raise StudioUnavailable("Connect a local AI teacher or configure cloud listening on the studio.")
     update_allowance(RESERVATION_USD, check_limit=True)
     raw = request_coach(key, wav, system, context)
-    return finish_review(facts, raw, context, MODEL, "audio")
+    return add_assignment(finish_review(facts, raw, context, MODEL, "audio"), lesson, options)
 
 
 def finish_review(facts, raw, context, model, model_input):

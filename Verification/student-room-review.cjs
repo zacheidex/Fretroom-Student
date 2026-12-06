@@ -1,4 +1,4 @@
-// Check automatic saved-take review over both transports without transmitting lesson notes.
+// Check lesson consent, re-review, persistence and both studio transports.
 const assert=require("node:assert/strict"),path=require("node:path"),fs=require("node:fs"),http=require("node:http");
 const {pathToFileURL}=require("node:url"),withChrome=require("./chrome-session.cjs");
 const root=path.join(__dirname,".."),html=path.join(root,"GuitarTeacherTwin/StudentRoom.html");
@@ -30,9 +30,17 @@ const reply={model:"test-audio-model",status:"reviewed",reference:"romance",tone
    const body=apple?Buffer.from(m.body,"base64"):received.at(-1).body;
    assert.equal(body.toString("ascii",0,4),"RIFF");assert(!body.includes("confidential musical cue"));
    assert.equal(apple?m.headers:received.at(-1).headers["x-fretroom-teachers"],"listen-classical-romance");
+   const lesson=async()=>JSON.parse(Buffer.from(apple?await js("jobs.at(-1).lesson"):received.at(-1).headers["x-fretroom-lesson"],"base64").toString("utf8"));
+   assert.deepEqual(await lesson(),{version:1});
    if(apple){assert.equal(m.count,1);assert(!m.keys.includes("notes"));}else assert.equal(received.length,2);
+   await js('lessonNotes.value="Goal: Résolve the chord change at 56 BPM.\\nPrivate scheduling details";lessonGoal.value="barre";shareCue.checked=true;saveNotes.click();requestListening.click()');
+   await until('requestListening.hidden && listeningStatus.textContent.includes("test-audio-model")');
+   assert.deepEqual(await lesson(),{version:1,goal:"barre",bpm:56,cue:"Résolve the chord change at 56 BPM."});
+   await js('shareCue.checked=false;saveNotes.click();requestListening.click()');
+   await until('requestListening.hidden && listeningStatus.textContent.includes("test-audio-model")');
+   assert.deepEqual(await lesson(),{version:1,goal:"barre",bpm:56});
    await js('FretroomNative.takes()');await call("Page.reload");await until('document.getElementById("listeningStatus")?.textContent.includes("test-audio-model")');
-   if(apple)assert.equal(await js('window.jobs?.length||0'),0);else assert.equal(received.length,2);
+   if(apple)assert.equal(await js('window.jobs?.length||0'),0);else assert.equal(received.length,4);
    assert.deepEqual(errors,[]);
   });
   console.log("Automatic HTTP and iOS-bridge reviews, retry, local notes and duplicate prevention passed.");

@@ -139,23 +139,67 @@
  function reveal(id){if(tab==="record"&&!document.hidden)$(id).scrollIntoView({block:"nearest",behavior:"smooth"});}
  function key(s){return "fretroom.lesson."+s;}
  function lessonNotes(s){return native()?.readNotes?.(s) ?? get(key(s),"");}
+ const library=window.TeacherExercises;
+ let activeLesson=null;
+ function profile(s){
+  try{return JSON.parse(get("fretroom.teacher.profile."+s,"{}"))||{};}catch{return {};}
+ }
+ function lastPractice(s){return get("fretroom.teacher.last."+s,"");}
+ function suggestedGoal(s,cue){
+  for(const [id,drill] of Object.entries(library)){
+   if(!drill.styles.includes(s))continue;
+   const matched=new RegExp(drill.keywords,"i").exec(cue);
+   if(matched && !/\b(avoid|skip|no|ignore|stop)\s+(the\s+)?$/i.test(cue.slice(0,matched.index)))return id;
+  }
+  return "";
+ }
+ function lessonBrief(s){
+  const pref=profile(s), lesson={version:1};
+  if(pref.revision){
+   const notes=GuitarStudio.context(s,lessonNotes(s));
+   const focus=pref.goal || suggestedGoal(s,notes.cue+" "+(notes.assigned||""));
+   if(focus)lesson.goal=focus;
+   if(notes.tempo)lesson.bpm=notes.tempo;
+   if(pref.share && notes.cue)lesson.cue=Array.from(notes.cue).slice(0,320).join("");
+  }
+  if(lastPractice(s))lesson.last=lastPractice(s);
+  return lesson;
+ }
+ function showLastPractice(){
+  const recent=library[lastPractice(style)];text("lastLesson",recent?"Last practiced · "+recent.title:"");
+  $("lastLesson").hidden=!recent;
+ }
+ function previewGoal(){
+  const notes=GuitarStudio.context(style,$("lessonNotes").value), goal=$("lessonGoal").value||suggestedGoal(style,notes.cue+" "+(notes.assigned||""));
+  const drill=library[goal];
+  text("lessonPreview",drill?drill.title+" · "+drill.isolate:"");
+  $("lessonPreview").hidden=!drill;
+ }
+ $("lessonGoal").onchange=previewGoal;$("lessonNotes").addEventListener("input",previewGoal);
  function setNotes(value){
+  const old=profile(style),changed=lessonNotes(style)!==value || old.goal!==$("lessonGoal").value || old.share!==$("shareCue").checked;
   try{
    if(native()?.writeNotes){if(!native().writeNotes(style,value))throw Error();}
    else localStorage.setItem(key(style),value);
   }catch{text("notesStatus","Could not save these notes. Copy them before closing.");return;}
-  $("lessonNotes").value=value; text("notesBadge",value?"Saved":"");
-  text("notesStatus",value?"Saved for "+teacher().name+" on this device.":"Lesson notes cleared.");renderReview();
+  const pref={goal:$("lessonGoal").value, share:$("shareCue").checked, revision:(old.revision||0)+(changed?1:0)};
+  save("fretroom.teacher.profile."+style,JSON.stringify(pref));
+  $("lessonNotes").value=value; text("notesBadge",value||pref.goal?"Saved":"");previewGoal();
+  text("notesStatus","Lesson saved for "+teacher().name+".");renderReview();
  }
  function displayTeacher(){
   const t=teacher();
-  text("teacherName",t.name);text("teacherFocus",t.focus);text("teacherSubject",t.subject);
+  text("teacherName",t.name);text("teacherFocus",t.focus);text("teacherSubject",t.subject+" · Digital twin");
   $("teacherPortrait").src=window.StudentMedia?.portraits[t.portrait] || "portraits/"+t.portrait+".jpg";
   $("teacherPortrait").alt=t.name+" playing guitar";
   for(const b of document.querySelectorAll("[data-style]"))b.setAttribute("aria-pressed",String(b.dataset.style===style));
   text("tryExample",style==="classical"?"Hear a note correction":"Try "+t.title);text("noteLabel","Lesson notes for "+t.name);
   $("lessonNotes").value=lessonNotes(style);$("lessonNotes").placeholder=style==="metal"?"e.g. Palm muting, bars 3–4 at 96 BPM.":"e.g. Bring out the melody in bars 5–8 at 72 BPM.";
-  text("notesBadge",lessonNotes(style)?"Saved":"");text("notesStatus","Text or Markdown · stored on this device");
+  $("lessonGoal").replaceChildren(new Option("Choose from my lesson or take",""));
+  for(const [id,drill] of Object.entries(library))if(drill.styles.includes(style))$("lessonGoal").add(new Option(drill.title,id));
+  const pref=profile(style);
+  $("lessonGoal").value=pref.goal||"";$("shareCue").checked=!!pref.share;previewGoal();showLastPractice();
+  text("notesBadge",lessonNotes(style)||pref.goal?"Saved":"");text("notesStatus","Text or Markdown · stored on this device");
  }
  function savedReference(id){
   if(!references.has(id)){
@@ -180,14 +224,39 @@
   $("connectStudio").hidden=connected || !native()?.enableWifiStudio;
   text("autoNotice",connected?"AI automatically reviews the first 30 seconds of new recordings and imports. Your studio can send that audio to OpenAI.":"Connect a studio for automatic AI feedback. Recordings stay here until you connect and request a review.");
  }
+ function displayPlan(result,sample){
+  const brief=lessonBrief(style);
+  let plan=result?.practice_plan;
+  if(sample && result?.status==="reviewed"){
+   const id=brief.goal || (result.spots?.length?"transition":result.scratch?"attack":brief.last || (style==="metal"?"alternate":"voicing"));
+   const drill=library[id];
+   if(drill)plan={id,title:drill.title,play:drill.isolate,check:drill.check,bpm:brief.bpm,reason:brief.goal?"Lesson focus":"Example exercise"};
+  }
+  $("twinPlan").hidden=!plan;
+  if(!plan)return;
+  const stage=plan.stage==="apply"?"In the piece":"In isolation";
+  const earlier=!sample && result.lesson_revision!==(profile(style).revision||0);
+  text("planSource",(earlier?"Earlier lesson":plan.reason)+" · "+stage);
+  text("planTitle",plan.title);
+  text("planPlay",plan.play+(plan.bpm?" Lesson tempo: "+plan.bpm+" BPM.":""));text("planCheck",plan.check);
+  const practiced=lastPractice(style)===plan.id;
+  text("markPlan",practiced?"Practiced ✓":"Mark practiced");$("markPlan").setAttribute("aria-pressed",String(practiced));
+  $("markPlan").onclick=()=>{save("fretroom.teacher.last."+style,practiced?"":plan.id);showLastPractice();displayPlan(result,sample);};
+  const drillPattern=library[plan.id]?.pattern;
+  $("launchPlan").hidden=!drillPattern;
+  $("launchPlan").onclick=()=>{if(!lessons[drillPattern])return;pattern=drillPattern;
+   if(plan.bpm>=30 && plan.bpm<=120)bpm=plan.bpm;
+   selectTab("practice");renderLesson();};
+ }
  function displayListening(){
   const sample=isExample(selected), key=listeningKey(selected,listeningMode());
   const result=sample?window.ListeningExamples?.[selected]:cachedListening(key);
   const message=listeningMessages.get(key);
   showStudioSetup();
-  $("requestListening").hidden=sample||!connectedStudio()||!!result||!selected||takes.find(t=>t.id===selected)?.duration<2;
+  const updated=result && (result.lesson_revision??-1)!==(profile(style).revision||0);
+  $("requestListening").hidden=sample||!connectedStudio()||(!!result&&!updated)||!selected||takes.find(t=>t.id===selected)?.duration<2;
   $("requestListening").disabled=!!reviewing || listeningQueue.some(j=>j.key===key);
-  text("requestListening",message?"Retry AI review":"Review this take with AI");
+  text("requestListening",message?"Retry AI review":updated?"Review with current lesson":"Review this take with AI");
   const origin=sample?"Prepared example":"AI review";
   text("listeningStatus",message || (result?.model?origin+" · "+result.model:connectedStudio()?"":"AI feedback needs a connected studio."));
   const details=$("listeningDetails");details.replaceChildren();
@@ -202,6 +271,7 @@
    }
    details.append(block);
   }
+  displayPlan(result,sample);
   if(!result)return;
   if(result.status==="insufficient"){
    row("Recording",result.message);if(result.exercise)row("Try this",result.exercise);return;
@@ -224,18 +294,23 @@
  function nextListening(){
   if(reviewing || !listeningQueue.length)return;
   const job=listeningQueue.shift();reviewing=job.id;
-  listeningMessages.set(job.key,"Your teacher is listening…");renderReview();native().analyze(job.id,job.request);
+  const pref=profile(job.style), brief=lessonBrief(job.style);
+  activeLesson={id:job.id,request:job.request,revision:pref.revision||0};
+  const encoded=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(brief))));
+  listeningMessages.set(job.key,"Your teacher is listening…");renderReview();
+  if(native().analyzeLesson)native().analyzeLesson(job.id,job.request,encoded);else native().analyze(job.id,job.request);
  }
- function queueListening(id){
+ function queueListening(id,manual=false){
   const take=takes.find(t=>t.id===id);
   if(!connectedStudio() || !take || take.duration<2)return;
   const request=listeningMode(), key=listeningKey(id,request);
-  if(cachedListening(key)||listeningQueue.some(job=>job.key===key)||listeningMessages.get(key)==="Your teacher is listening…")return;
-  listeningQueue.push({id,request,key});listeningMessages.set(key,"Waiting for AI review…");nextListening();
+  const cached=cachedListening(key);
+  if((cached && (!manual || cached.lesson_revision===(profile(style).revision||0)))||listeningQueue.some(job=>job.key===key)||listeningMessages.get(key)==="Your teacher is listening…")return;
+  listeningQueue.push({id,request,key,style});listeningMessages.set(key,"Waiting for AI review…");nextListening();
  }
  $("romanceScore").onchange=()=>{save("fretroom.matchRomance",$("romanceScore").checked?"yes":"no");renderReview();};
  $("connectStudio").onclick=()=>{native()?.enableWifiStudio?.();renderReview();};
- $("requestListening").onclick=()=>queueListening(selected);
+ $("requestListening").onclick=()=>queueListening(selected,true);
  function renderReview(){
   const m=measured.get(selected), current=takes.find(t=>t.id===selected), tooShort=current?.duration<2;
   const error=errors.get(selected);
@@ -302,7 +377,7 @@
    if(e.take){measured.set(e.id,GuitarStudio.timing(e.take));errors.delete(e.id);}else errors.set(e.id,e.message||"Could not read this recording.");
    if(e.id===selected){renderReview();if(e.take && e.id===revealAfter){revealAfter="";reveal("feedback");}}return;
   }
-  if(e.type==="notesImported"){if(e.style===style){$("lessonNotes").value=e.notes;text("notesStatus","File opened. Save notes to apply them.");}return;}
+  if(e.type==="notesImported"){if(e.style===style){$("lessonNotes").value=e.notes;previewGoal();text("notesStatus","File opened. Save notes to apply them.");}return;}
   if(e.type==="notesError"){if(e.style===style)text("notesStatus",e.message);return;}
   if(e.type==="analysisStarted"){reviewing=e.id;renderReview();return;}
   if(e.type==="analysis"||e.type==="analysisError"){
@@ -310,9 +385,12 @@
    if(e.request?.startsWith("listen-")){
     const key=listeningKey(e.id,e.request);
     listeningMessages.delete(key);
-    if(e.result){listeningResults.set(key,e.result);save(key,JSON.stringify(e.result));}
+    if(e.result){
+     if(activeLesson?.id===e.id && activeLesson.request===e.request)e.result.lesson_revision=activeLesson.revision;
+     listeningResults.set(key,e.result);save(key,JSON.stringify(e.result));
+    }
     else listeningMessages.set(key,e.message||"The listening review is unavailable. Try again.");
-    renderReview();nextListening();return;
+    activeLesson=null;renderReview();nextListening();return;
    }
    if(e.result){
     const facts={melody:e.result.melody,timing:e.result.timing,moments:e.result.moments};
@@ -348,7 +426,7 @@
   const sampleStyle=id==="metal-example"?"metal":isExample(id)?"classical":null;
   if(sampleStyle && style!==sampleStyle){
    drafts.set(style,$("lessonNotes").value);style=sampleStyle;native()?.preferStyle?.(style);save("fretroom.studio.style",style);displayTeacher();
-   if(drafts.has(style))$("lessonNotes").value=drafts.get(style);
+   if(drafts.has(style)){$("lessonNotes").value=drafts.get(style);previewGoal();}
   }
   renderTakes(id);
  }
@@ -365,12 +443,12 @@
  for(const b of document.querySelectorAll("[data-style]"))b.onclick=()=>{
   if(b.dataset.style===style)return;
   drafts.set(style,$("lessonNotes").value);style=b.dataset.style;native()?.preferStyle?.(style);save("fretroom.studio.style",style);displayTeacher();
-  if(drafts.has(style))$("lessonNotes").value=drafts.get(style);
+  if(drafts.has(style)){$("lessonNotes").value=drafts.get(style);previewGoal();}
   if(isExample(selected))chooseTake(teacher().sample);else renderReview();
  };
  const drafts=new Map();
  $("saveNotes").onclick=()=>setNotes($("lessonNotes").value.trim());
- $("clearNotes").onclick=()=>setNotes("");
+ $("clearNotes").onclick=()=>{$("lessonGoal").value="";$("shareCue").checked=false;setNotes("");};
  $("importNotes").onclick=()=>native()?.pickNotes ? native().pickNotes(style) : $("notesFile").click();
  $("notesFile").onchange=async()=>{
   const file=$("notesFile").files[0],originalStyle=style;$("notesFile").value="";if(!file)return;
@@ -379,7 +457,7 @@
    const value=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
    if(value.includes("\0")||value.length>16000)throw Error("Use plain text up to 16,000 characters.");
    if(originalStyle!==style){drafts.set(originalStyle,value);return;}
-   $("lessonNotes").value=value;text("notesStatus","File opened. Save notes to apply them.");
+   $("lessonNotes").value=value;previewGoal();text("notesStatus","File opened. Save notes to apply them.");
   }catch(e){if(originalStyle===style)text("notesStatus",e instanceof TypeError?"Choose a UTF-8 text file.":e.message);}
  };
  displayTeacher();renderLesson();renderStrings();selectTab("record");renderReview();controls();

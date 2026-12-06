@@ -8,6 +8,8 @@ Fretroom is a guitar practice room with a classical teacher and a metal teacher.
 
 A connected studio automatically reviews the first 30 seconds of each new take. A local Qwen teacher can run on the studio GPU, or the studio can send the audio to GPT-Realtime-2.1. The classical teacher checks the Spanish Romance opening by default. A matched pitch discrepancy gets a measure, beat and replay button. The teacher gives one practice instruction. All three examples include a saved AI review for offline use. [Listening tests and model comparison](Verification/LISTENING.md)
 
+**Digital teaching twins.** Jun Park teaches classical guitar through melody, balance and short transitions. Rin Vale teaches metal through picking, muting and rhythmic re-entry. Open **Lesson notes**, pick a focus or import a teacher’s notes, and save. Qwen uses the recording and lesson context to choose an exercise and decide whether to isolate it or try it in the piece. **Mark practiced** remembers the last assignment separately for each twin. The ten exercises include a two-string barre, relaxed finger reach, P–I–M–A and palm muting. A written cue is optional and goes only to the studio’s local teacher.
+
 ## Student demo
 
 The release includes the signed Android APK and the iOS Xcode project. [Download the apps](https://github.com/zacheidex/Fretroom-Student/releases/latest).

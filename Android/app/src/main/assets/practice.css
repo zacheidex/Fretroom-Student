@@ -67,3 +67,10 @@
 @media(max-width:370px){#recordTab>.heading{flex-wrap:wrap}}
 
 #scoreOption{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px}#scoreOption input{width:auto}#listeningDetails dd{margin-inline-start:0}#listeningCard{margin-bottom:12px}#listeningCard button{margin-top:6px}
+
+.twin-plan{border-top:1px solid var(--line,#dedbd3);margin-top:1rem;padding-top:1rem}
+.twin-plan p{margin:.45rem 0;line-height:1.45}
+.twin-plan h3{margin:.2rem 0}
+.twin-plan .note-actions{margin-top:.65rem}
+.note-editor .lesson-consent{display:flex;align-items:center;gap:.55rem;font-size:.9rem}
+.lesson-consent input{width:auto}

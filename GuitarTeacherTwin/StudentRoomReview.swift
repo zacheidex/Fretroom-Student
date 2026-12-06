@@ -1,15 +1,15 @@
 #if os(iOS)
 import Foundation
 
-// The user enters the studio address on their own device. Only the opening WAV
-// is uploaded. Resolve the short link before sending any audio.
+// The user enters the studio address on their own device. The opening WAV and selected lesson context
+// are uploaded. Resolve the short link before sending any audio.
 enum StudentRoomReview {
     struct Failure: LocalizedError {
         let reason: String
         var errorDescription: String? { reason }
     }
 
-    static func request(address: String, teachers: String, audio: Data) async throws -> [String: Any] {
+    static func request(address: String, teachers: String, audio: Data, lesson: String? = nil) async throws -> [String: Any] {
         let listening = ["listen-classical","listen-metal","listen-classical-romance"].contains(teachers)
         guard let entry = URL(string: address), let host = entry.host?.lowercased(),
               entry.user == nil, entry.password == nil, entry.query == nil, entry.fragment == nil,
@@ -36,6 +36,12 @@ enum StudentRoomReview {
         req.timeoutInterval = 180
         req.setValue("audio/wav", forHTTPHeaderField: "Content-Type")
         req.setValue(teachers, forHTTPHeaderField: "X-Fretroom-Teachers")
+        if listening, let lesson {
+            guard lesson.utf8.count <= 4096, Data(base64Encoded: lesson) != nil else {
+                throw Failure(reason: "Save the lesson settings again.")
+            }
+            req.setValue(lesson, forHTTPHeaderField: "X-Fretroom-Lesson")
+        }
         let (data, result) = try await session.data(for: req, delegate: RefuseRedirect())
         guard let body = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw Failure(reason: "The studio returned an unreadable review.")

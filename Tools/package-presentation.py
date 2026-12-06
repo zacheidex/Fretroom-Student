@@ -24,7 +24,7 @@ with zipfile.ZipFile(ios,'w',zipfile.ZIP_DEFLATED,compresslevel=7) as out:
                 out.write(p,'Fretroom iOS/'+str(p.relative_to(root)))
     editable=[root/'Tools/build-student-room.py',root/'Android/spanish-romance-example.json',root/'Android/student-examples.json',root/'Android/listening-examples.json']
     editable.extend((root/'StudentRoom').glob('*.js'))
-    editable.append(root/'StudentRoom/room.css')
+    editable.extend([root/'StudentRoom/room.css',root/'StudentRoom/teacher-library.json'])
     editable.extend((root/'Android/app/src/main/assets').glob('*'))
     for p in sorted(editable):
         out.write(p,'Fretroom iOS/'+str(p.relative_to(root)))

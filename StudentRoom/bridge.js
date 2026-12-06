@@ -181,12 +181,12 @@
   const job=reviewJobs.get(id);if(!job)return;
   clearTimeout(job.timer);reviewJobs.delete(id);if(error)job.reject(Error(error));else job.resolve(result);
  };
- async function appleReview(blob,address,teachers){
+ async function appleReview(blob,address,teachers,lesson){
   const reader=new FileReader();
   const encoded=await new Promise((resolve,reject)=>{reader.onload=()=>resolve(reader.result.split(",")[1]);reader.onerror=reject;reader.readAsDataURL(blob);});
   return new Promise((resolve,reject)=>{
    const id=++reviewId,timer=setTimeout(()=>{reviewJobs.delete(id);reject(Error("The private studio timed out."));},190000);
-   reviewJobs.set(id,{resolve,reject,timer});apple.postMessage({action:"review",id,address,teachers,audio:encoded});
+   reviewJobs.set(id,{resolve,reject,timer});apple.postMessage({action:"review",id,address,teachers,...(lesson?{lesson}:{}),audio:encoded});
   });
  }
  window.studioConnected=()=> (location.pathname.endsWith("/studio.html") && /^https?:$/.test(location.protocol)) ||
@@ -208,7 +208,7 @@
    emit("studioMeasurement",{id,take});
   }catch(e){emit("measureError",{id,message:e.message||"This recording could not be opened."});}
  }
- async function analyze(id,teachers){
+ async function analyze(id,teachers,lesson=""){
   emit("analysisStarted",{id});
   try{
    const t=await getTake(id);let result;
@@ -219,9 +219,9 @@
     const header=await t.blob.slice(0,44).arrayBuffer(),v=new DataView(header);
     v.setUint32(4,clip.size+36,true);v.setUint32(40,clip.size,true);
     const wavOpening=new Blob([header,clip],{type:"audio/wav"});
-    if(address)result=await appleReview(wavOpening,address,teachers);
+    if(address)result=await appleReview(wavOpening,address,teachers,lesson);
     else {
-    const res=await fetch(teachers.startsWith("listen-")?"./api/listen":"./api/analyze",{method:"POST",headers:{"Content-Type":"audio/wav","X-Fretroom-Teachers":teachers},body:wavOpening});
+    const res=await fetch(teachers.startsWith("listen-")?"./api/listen":"./api/analyze",{method:"POST",headers:{"Content-Type":"audio/wav","X-Fretroom-Teachers":teachers,...(lesson?{"X-Fretroom-Lesson":lesson}:{})},body:wavOpening});
     const data=await res.json();if(!res.ok)throw Error(data.error||"The studio could not review this take.");result=data;
     }
    }else throw Error("Connect a studio to compare the melody.");
@@ -256,6 +256,6 @@
  };
  window.FretroomNative={takes,play,measureTake,seek(time){if(player)player.currentTime=time;},stopTakePlayback:stopPlayer,
   start:(p,b,example,click)=>start(example?"example":"practice",p,b,click),tune:()=>start("tuner"),record:()=>start("record"),
-  stop:()=>{void finish();stopPlayer();},save:id=>exportTake(id,false),shareTake:id=>exportTake(id,true),savedReview:()=>null,analyze};
+  stop:()=>{void finish();stopPlayer();},save:id=>exportTake(id,false),shareTake:id=>exportTake(id,true),savedReview:()=>null,analyze,analyzeLesson:analyze};
  document.addEventListener("visibilitychange",()=>{if(document.hidden){void finish();stopPlayer();}});
 })();

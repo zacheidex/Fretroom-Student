@@ -291,7 +291,7 @@ public class MainActivity extends Activity {
             return new URL(entry,page).toString();
         } finally { lookup.disconnect(); }
     }
-    private void analyzeTake(String id,String teachers){
+    private void analyzeTake(String id,String teachers,String lesson){
         boolean listening = teachers.startsWith("listen-");
         if(!analyzing.compareAndSet(false,true)){emit(message("analysisError","id",id,"request",teachers,"message","Another review is in progress. Try again shortly."));return;}
         emit(message("analysisStarted","id",id));
@@ -311,6 +311,7 @@ public class MainActivity extends Activity {
                 URL url=new URL(new URL(address),listening ? "api/listen" : "api/analyze");connection=(HttpURLConnection)url.openConnection();
                 connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(8000);connection.setReadTimeout(180000);
                 connection.setRequestMethod("POST");connection.setRequestProperty("Content-Type","audio/wav");connection.setRequestProperty("X-Fretroom-Teachers",teachers);
+                if(listening && lesson!=null)connection.setRequestProperty("X-Fretroom-Lesson",lesson);
                 connection.setDoOutput(true);connection.setFixedLengthStreamingMode(audio.length);
                 try(OutputStream out=connection.getOutputStream()){out.write(audio);}
                 int status=connection.getResponseCode();InputStream input=status==200?connection.getInputStream():connection.getErrorStream();
@@ -433,9 +434,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String savedReview(String id, String teacher) {
             return recordings.readReview(id, teacher);
         }
+        @JavascriptInterface public void analyzeLesson(String id, String teachers, String lesson) {
+            if (teachers != null && teachers.matches("listen-(classical(-romance)?|metal)") && lesson != null
+                    && lesson.length() <= 4096 && lesson.matches("[A-Za-z0-9+/=]+")) {
+                analyzeTake(id, teachers, lesson);
+            } else {
+                emit(message("analysisError","id",id,"request",teachers,"message","Save the lesson settings again."));
+            }
+        }
         @JavascriptInterface public void analyze(String id, String teachers) {
             if (teachers != null && (teachers.matches("(jun|maya|theo|sora)(,(jun|maya|theo|sora)){0,3}") || teachers.matches("listen-(classical(-romance)?|metal)"))) {
-                analyzeTake(id, teachers);
+                analyzeTake(id, teachers, null);
             }
         }
     }

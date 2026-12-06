@@ -33,13 +33,13 @@ stops and saves capture. An interrupted file is repaired when the app reopens.
 Takes are never automatically pruned. Export anything you want to keep after
 uninstalling.
 
-## Feedback and lesson notes
+## Teaching twins and lesson notes
 
 **Studio** opens with Jun Park for classical guitar or Rin Vale for metal. Tap **Record**, play at least two seconds, then **Stop & save**. Feedback appears automatically for the first 30 seconds. Tap a marked time to replay the passage. Change teachers to review the same take through the other teacher’s lens.
 
 Jun connects attack timing and recorded dynamics to a phrasing or voicing exercise. Rin connects spacing and the decay between attacks to a picking or muting exercise. A longer gap can be a rest, an expressive choice, or a missed detection. Tone and fingering prompts are listening exercises. Quiet or unclear recordings get a specific retry exercise. Each teacher also has a playable example. Only the prepared Spanish Romance example and an explicitly requested studio reference comparison can report matched melody notes.
 
-Under **Lesson notes**, paste text or import a UTF-8 .txt or .md file, then tap **Save notes**. The limit is 16,000 characters and 64 KB per file. Keep separate notes for each teacher. For example, “Focus: palm muting in bars 3–4. Sixteenth notes at 100 BPM” selects a muting exercise and a 150 ms timing target. An “Exercise:” line preserves your own teacher’s assignment. **Clear** removes the selected teacher’s notes. Editing notes refreshes the exercise immediately on save. Lesson notes stay on your device.
+Under **Lesson notes**, paste text or import a UTF-8 .txt or .md file, then tap **Save notes**. The limit is 16,000 characters and 64 KB per file. Keep separate notes for each teacher. For example, “Focus: palm muting in bars 3–4. Sixteenth notes at 100 BPM” selects a muting exercise and a 150 ms timing target. An “Exercise:” line preserves your own teacher’s assignment. **Clear** removes the selected teacher’s notes. Editing notes refreshes the exercise immediately on save. Each new review can share the exercise focus, lesson tempo and last practiced exercise with your studio. You can also include one written goal line for the studio’s local Qwen teacher. The full file stays on your device.
 
 ## Tuner
 
