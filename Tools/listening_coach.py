@@ -286,9 +286,15 @@ def feedback_schema(context):
 
 def local_exercise(model, facts, style, choices):
     # A text model reads the measurements. Display the most specific measured tone feature.
-    tone = next((name for name in ("scratch","attack") if facts.get(name)), None)
-    tone = tone or ("brightness" if facts.get("direction") in ("similar","brighter","darker") else "uncertain")
-    observation = facts.get("tone", "")
+    if facts.get("scratch"):
+        tone = "scratch"
+    elif facts.get("direction") in ("brighter","darker"):
+        tone = "brightness"
+    elif facts.get("attack"):
+        tone = "attack"
+    else:
+        tone = "brightness" if facts.get("direction") == "similar" else "uncertain"
+    observation = TONE[facts["direction"]] if tone == "brightness" else facts.get("tone", "")
     if facts.get("quality"):
         observation = facts["message"]
     elif facts["spots"]:
@@ -314,6 +320,10 @@ def local_exercise(model, facts, style, choices):
 Give one short sentence in everyday English that tells them what to play or do and what to listen for.
 Use only supplied pitches and observations. Keep the musical goal of the chosen exercise. A key change or rest may be intentional.
 When the recording is unusable, the only action is to adjust the recording setup and try again."""
+    if facts.get("spots"):
+        system += " Focus on pitch. Ask the student to compare their landing note with the reference button."
+    elif not facts.get("quality") and choices[0] in ("match_colour","contrast_colour","even_edge"):
+        system += " Describe sound as brighter or darker. Reserve sharp and flat for pitch."
     schema = feedback_schema({"permitted_focus":choices,"permitted_tone":[tone]})
     if facts.get("quality"):
         context = {"recording_problem":facts["message"]}
@@ -337,7 +347,6 @@ When the recording is unusable, the only action is to adjust the recording setup
 
 
 def request_local(model, context, instructions, schema):
-    port = int(os.getenv("FRETROOM_OLLAMA_PORT", "11434"))
     payload = {
         "model": model, "stream": False, "think": False, "keep_alive": "45s",
         "format": schema,
@@ -345,9 +354,12 @@ def request_local(model, context, instructions, schema):
                      {"role":"user", "content":json.dumps(context, ensure_ascii=False)}],
         "options": {"temperature":0, "num_predict":200, "num_ctx":4096},
     }
-    req = Request(f"http://127.0.0.1:{port}/api/chat", data=json.dumps(payload).encode(),
-                  headers={"Content-Type":"application/json"})
     try:
+        port = int(os.getenv("FRETROOM_OLLAMA_PORT", "11434"))
+        if not 0 < port <= 65535:
+            raise ValueError("Invalid local model port")
+        req = Request(f"http://127.0.0.1:{port}/api/chat", data=json.dumps(payload).encode(),
+                      headers={"Content-Type":"application/json"})
         with urlopen(req, timeout=22) as response:
             return json.load(response)["message"]["content"]
     except (OSError, ValueError, KeyError) as exc:
@@ -469,11 +481,14 @@ def finish_review(facts, raw, context, model, model_input):
             if focus == "pitch_transition":
                 spot = facts["spots"][0]
                 written = instruction.replace("#","♯")
-                if not all(spot[k] in written for k in ("previous","expected")):
+                color_claim = re.search(r"\b(?:bright|mellow|dark|scratchy|buzz)(?:er|est|y|ing)?\b", written, re.I)
+                if color_claim or not all(spot[k] in written for k in ("previous","expected")):
                     instruction = f"Play {spot['previous']} then {spot['expected']} slowly. Tap Hear {spot['expected']} and compare the note you land on."
             if focus == "change_key" and not re.search(r"both|each key|two keys|then|compare|between", instruction, re.I):
                 instruction = fallback.format(reps=reps)
             if focus == "count_space" and re.search(r"1[^a-zA-Z]{1,4}2|seconds?|milliseconds?|half.beat|quarter.note",instruction,re.I):
+                instruction = fallback.format(reps=reps)
+            if focus in ("match_colour","contrast_colour","even_edge") and re.search(r"\b(?:sharp(?:er)?|flat(?:ter)?|out of tune)\b",instruction,re.I):
                 instruction = fallback.format(reps=reps)
             if facts.get("scratch"):
                 instruction = re.sub(r"the first pluck","the marked pluck",instruction,flags=re.I)

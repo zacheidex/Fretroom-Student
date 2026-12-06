@@ -78,6 +78,18 @@ class ListeningTests(unittest.TestCase):
             self.assertEqual(cloud.call_count,2)
             self.assertEqual(charge.call_count,2)
 
+    def test_local_tone_prioritizes_a_marked_scratch_then_a_clear_change(self):
+        from listening_coach import local_exercise
+        facts = dict(spots=[], direction="brighter", tone="The edge softens.", attack={"time":2.6})
+        responses = [json.dumps(dict(focus=focus, repetitions=3, instruction="Compare two passes of the phrase."))
+                     for focus in ("match_colour","even_edge")]
+        with patch("listening_coach.request_local",side_effect=responses):
+            review=json.loads(local_exercise("local", facts, "metal", ["match_colour"]))
+            self.assertEqual(review["tone_focus"],"brightness")
+            facts["scratch"]={"time":3.1}
+            review=json.loads(local_exercise("local", facts, "metal", ["even_edge"]))
+            self.assertEqual(review["tone_focus"],"scratch")
+
     def test_scratch_marker_is_localized_and_absent_on_clean_control(self):
         rate = 24000
         t = np.arange(int(.30*rate))/rate

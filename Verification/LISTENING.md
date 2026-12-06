@@ -4,6 +4,8 @@
 
 A local studio can use Spotify Basic Pitch for polyphonic note transcription and Qwen3-14B through Ollama for the exercise. Qwen receives the aligned notes, timing or tone observations as text. It selects a supported exercise and adapts it to the take. The direct-audio alternative uses GPT-Realtime-2.1. A prepared example names the model that originally reviewed it.
 
+**Speed on a 24 GiB RTX 4090.** Ollama reported 8.98 GiB of GPU memory for Qwen3-14B (Q4_K_M). Seven different uncached requests to the studio’s loopback API took a median of 0.75 s (range 0.68–1.53 s) with the model loaded. A 24-second human performance took 4.76 s with the model unloaded at the start. These times include analysis and review on the studio computer. The Android emulator separately completed the record, save, AI review and replay sequence. A cloud fallback test with the local endpoint unavailable returned a GPT-Realtime-2.1 review with the correct note and measure. [Qwen3-14B model card](https://huggingface.co/Qwen/Qwen3-14B)
+
 **Real performance check.** We shifted three short regions of Alisa Gladyseva’s recorded *Spanish Romance*, one semitone each, and compared the edited takes with the untouched performance. The edits move everything sounding in the region, including accompaniment. The performance is two semitones above the reference score. The app compared each edit in the performer’s key. [Original CC0 performance](https://commons.wikimedia.org/wiki/File:Romanza_espa%C3%B1ola.ogg)
 
 | Recording | Score location | Displayed result |
@@ -14,6 +16,24 @@ A local studio can use Spotify Basic Pitch for polyphonic note transcription and
 | Region raised at 6.06 s | Measure 4, beat 2 | Missed the edit |
 
 In the five controlled sample-based takes below, all five flags identified the right measure, beat and pitches. In the recorded performance, two of three edited regions were flagged and neither clean control received a pitch accusation. A one-semitone discrepancy is also explained as one fret higher or lower. The reference button plays the target in the performer’s key.
+
+### Raw-audio model comparison
+
+The first set used sampled guitar and controlled changes. The second used human performances, including three versions of a level-matched electric-guitar phrase, three versions of the classical melody and a scratch added to one of two otherwise identical takes. Each model received the same questions and excerpts within a set. The second set tested the strongest cloud candidate from the first set and both local audio models. Each correct final answer earned one point. An abstention, malformed label or request for the audio earned zero. [Per-excerpt results and source WAV hashes](listening-model-results.csv)
+
+| Model hearing the recording directly | First eight excerpts | Eight human-recording tests |
+| --- | ---: | ---: |
+| GPT-Realtime-2.1 | 5/8 | 1/8 |
+| Qwen2-Audio-7B-Instruct | 3/8 | 3/8 |
+| NVIDIA Music Flamingo 2601 | 1/8 | 2/8 |
+| GPT-Audio-1.5 | 1/8 | — |
+| GPT-Realtime-2.1 mini | 1/8 | — |
+
+Both local audio models ran in BF16 on the 4090, with peak PyTorch reservations of 16.16 GiB for Qwen2-Audio and 15.54 GiB for Music Flamingo. Both called the second guitar pass brighter on all six brightness trials. In a separate check using its documented chat template and everyday language, Music Flamingo again described all three human repeats as brighter, including the darkened and unchanged takes. For the classical piece in 3/4 it described a 4/4 rhythm. Its weights are licensed for noncommercial research. None of these trials used a student recording. [Qwen2-Audio model card](https://huggingface.co/Qwen/Qwen2-Audio-7B-Instruct) · [Music Flamingo model card and license](https://huggingface.co/nvidia/music-flamingo-2601-hf)
+
+On the eight human-recording tests, the studio’s measurements identified all three brightness directions, both planted pitch changes, and the marked scratch. The clean melody and scratch control received no corresponding fault. For the unchanged repeat the studio displayed a representative pluck’s attack and decay. For clearly brighter or darker repeats it now displays the change across the take. We used these results to refine the wording and which tone observation appears first. These results describe the tested excerpts and interventions. [Electric guitar source recordings](https://zenodo.org/records/7544110)
+
+The studio uses the audio transcription model for score positions and Qwen3-14B for a short, playable action based on the measurements. The standalone audio models missed altered notes and sometimes flagged the clean performance. In a new take the app displays the teacher that actually answered. AI feedback on a newly recorded take requires a connection to the studio computer.
 
 ## Direct cloud listening (0.9.0 and later)
 
