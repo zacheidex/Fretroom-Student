@@ -2,18 +2,19 @@
 
 **English** · [简体中文](#fretroom-吉他数字分身教师)
 
-Fretroom turns a real teacher's guitar demonstration into an assignment that can be graded. The teacher decides which passage students listen to, which kind of mistake to fix first, and how well they need to play before moving on. Students practice on their phones, and at the next lesson the teacher can see which exercises that student has turned in and which interval still needs listening to together.
+Fretroom is a guitar practice room with a classical teacher and a metal teacher. Record a passage, replay a marked moment, and get an exercise that uses your lesson notes. The student studio works offline on Android and in the portable practice room. The Apple course library also supports assignments prepared by a teacher.
 
-<img src="Design/teacher-desk.png" width="205" alt="Teacher desk on iPhone"> <img src="Design/listening-assignment.png" width="205" alt="Student listen-and-echo with the original demonstration"> <img src="Design/sample-review.png" width="205" alt="Review of the pitch and timing of the student's third note">
+<img src="Design/student-studio.png" width="240" alt="Fretroom student studio with the classical teacher, lesson notes and recording controls">
 
 ## Student demo
 
 The release includes the signed Android APK and the iOS Xcode project. [Download the apps](https://github.com/zacheidex/Fretroom-Student/releases/latest).
 
-- **Android.** Open **Record → Try an example recording** to hear *Spanish Romance* and compare four teachers’ feedback on the same passage. You can also record your own playing and get on-device timing feedback. Both work offline. [Android instructions](Android/README.md)
-- **iPhone and iPad.** Build the project on a Mac with Xcode. In the Student workspace, choose **Spanish Romance practice room**. Installing on an iPhone requires Apple signing. [iOS instructions](StudentRoom/IOS-README.txt)
+- **Android.** Open **Studio** and choose **Classical** or **Metal**. Record a take for an automatic review of its opening, or try each teacher’s example. In **Lesson notes**, paste text or import a UTF-8 .txt or .md file and tap **Save notes**. A focus, bar range, tempo, or explicit “Exercise:” can change the plan. [Android instructions](Android/README.md)
+- **iPhone and iPad.** Build on a Mac with Xcode and select **Guitar practice room** in the Student workspace. Installing on an iPhone requires Apple signing. [iOS instructions](StudentRoom/IOS-README.txt)
+- **Laptop or projector.** Download the self-contained practice room, then open the file in a modern browser. It includes both teachers and both example recordings. [Download the student room](https://raw.githubusercontent.com/zacheidex/Fretroom-Student/main/GuitarTeacherTwin/StudentRoom.html)
 
-This student edition builds on Taozhi Chen’s GuitarTeacherTwin project.
+This student edition builds on Taozhi Chen’s GuitarTeacherTwin project. [Recording benchmark and verification](Verification/STUDENT-STUDIO.md)
 
 ## Open the app
 
@@ -32,7 +33,7 @@ iPhone, iPad and Mac share one native app. The home screen switches between the 
 3. To try your own guitar, tap **Start listening**, or import a recording of up to 60 seconds with **Analyze an audio file**. The first note sets the downbeat, and the take ends automatically once you have played the phrase; you can also tap **Finish take** yourself. Reference demonstrations and microphone practice work offline.
 4. In **Studio → Chord changes**, choose an open chord, listen to the demonstration, look at the fingering, then play along with the chord progression. Supported chords are C, G, D, Am, Em, A, E and Dm. When repeating the same chord, mute the strings between strums.
 
-## How the four teachers hear the same performance
+## Faculty in the original Apple course library
 
 | Teacher | First feedback | Slow-practice tempo (% of original) |
 | --- | --- | --- |
@@ -82,7 +83,7 @@ Fretroom 把真人老师的一段吉他示范变成可批改的作业。老师�
 
 ## 打开应用
 
-Android 应用（无需 Apple 设备）：见 [APK 安装与构建说明](Android/README.md)。包含离线 PIMA 琶音、轮指、调音器、歌曲录音与回放。可在应用中查看四位模拟教师对 Spanish Romance 开头的点评；点评仍使用 [私有电脑服务](ANDROID.md)。
+Android 应用（无需 Apple 设备）：见 [APK 安装与构建说明](Android/README.md)。包含离线 PIMA 琶音、轮指、调音器、歌曲录音与回放。可以选择古典或金属吉他教师，导入课程笔记并在本机获取录音反馈及练习建议。
 
 | 设备 | 当前提供的版本 |
 | --- | --- |

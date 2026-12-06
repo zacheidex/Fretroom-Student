@@ -1,3 +1,5 @@
+[Student studio 0.7.0 verification and recording benchmark](STUDENT-STUDIO.md)
+
 # Android verification — 0.4.0
 
 On the Android 14 emulator, a new microphone take was saved and reviewed through

@@ -47,7 +47,7 @@
   stopPlayer();if(offset<0||session)return;
   const serial=playSerial;lastId=id;
   try {
-   const src=id==="romance-example"?bundled.romance:null;
+   const src=id==="romance-example"?bundled.romance:id==="metal-example"?bundled.metal:null;
    const take=src?null:await getTake(id);
    if(serial!==playSerial)return;
    const p=new Audio(src||(currentURL=URL.createObjectURL(take.blob)));player=p;
@@ -60,7 +60,7 @@
  }
  function sequence(s,guide){
   const ac=ctx(),beat=60/s.bpm, origin=ac.currentTime+.04,limit=guide?12:s.countIn+30;
-  const orders={pima:[0,3,4,5],pami:[0,5,4,3],pimami:[0,3,4,5,4,3],tremolo:[0,5,5,5]};
+  const orders={alternate:[0,0,0,0],pima:[0,3,4,5],pami:[0,5,4,3],pimami:[0,3,4,5,4,3],tremolo:[0,5,5,5]};
   const notes=orders[s.pattern],step=guide?beat/s.sub:beat;
   const tick=guide?null:ac.createBuffer(1,Math.round(.032*ac.sampleRate),ac.sampleRate);
   if(tick){const a=tick.getChannelData(0);for(let j=0;j<a.length;j++)a[j]=.22*Math.sin(Math.PI*j/(a.length-1))**2*Math.sin(2*Math.PI*3500*j/ac.sampleRate);}
@@ -90,7 +90,7 @@
   if(s.mode==="record"){
    if(s.total>0){
     const t={id:"take-"+Date.now()+"-"+s.token,created:Date.now(),duration:s.total/s.rate,
-     blob:wav(s.chunks,s.rate),rate:s.rate,hits:s.pulse.hits.filter(x=>x<30),
+     blob:wav(s.chunks,s.rate),rate:s.rate,novelty:s.pulse.novelty,tonalFraction:s.pulse.tonalFraction,hits:s.pulse.hits.filter(x=>x<30),
      peak:s.peak,rms:Math.sqrt(s.energy/Math.max(1,s.measured))};
     let saved=true;
     try{await store("put",t);}catch{sessionTakes.set(t.id,t);saved=false;}
@@ -103,7 +103,7 @@
  function ingest(s,pcm,rate){
   if(session!==s)return;
   if(!s.rate){
-   s.rate=rate;s.pulse=new RoomPulse(rate,s.mode==="practice"?s.countIn:0,s.click);
+   s.rate=rate;s.pulse=new RoomPulse(rate,s.mode==="practice"?s.countIn:0,s.click,s.pattern==="alternate");
    if(s.mode==="tuner")s.tracker=new GuitarEar.Tracker(rate);
    if(s.click)sequence(s,false);
    emit("started",{mode:s.mode,countIn:s.countIn,metronome:s.click});
@@ -189,6 +189,25 @@
    reviewJobs.set(id,{resolve,reject,timer});apple.postMessage({action:"review",id,address,teachers,audio:encoded});
   });
  }
+ window.studioConnected=()=> (location.pathname.endsWith("/studio.html") && /^https?:$/.test(location.protocol)) ||
+  !!(apple && document.getElementById("studioAddress")?.value.trim());
+ async function measureTake(id){
+  try{
+   const t=await getTake(id);
+   if(!t)throw Error("This recording could not be opened.");
+   const data=new DataView(await t.blob.slice(44,44+30*t.rate*2).arrayBuffer());
+   const pcm=new Float32Array(data.byteLength/2);
+   let clipped=0, energy=0;
+   for(let i=0;i<pcm.length;i++){
+    const x=data.getInt16(i*2,true)/32768;pcm[i]=x;energy+=x*x;if(Math.abs(x)>=.995)clipped++;
+   }
+   let tonalFraction=t.tonalFraction,hits=t.hits,novelty=t.novelty;
+   if(!novelty || !Number.isFinite(tonalFraction)){const detector=new RoomPulse(t.rate,0);detector.consume(pcm);tonalFraction=detector.tonalFraction;hits=detector.hits;novelty=detector.novelty;}
+   const take={tonalFraction,novelty,duration:pcm.length/t.rate,hits,rms:Math.sqrt(energy/pcm.length),
+    levels:GuitarStudio.levels(pcm,t.rate),clipFraction:clipped/pcm.length};
+   emit("studioMeasurement",{id,take});
+  }catch(e){emit("measureError",{id,message:e.message||"This recording could not be opened."});}
+ }
  async function analyze(id,teachers){
   emit("analysisStarted",{id});
   try{
@@ -205,7 +224,7 @@
     const res=await fetch("./api/analyze",{method:"POST",headers:{"Content-Type":"audio/wav","X-Fretroom-Teachers":teachers},body:wavOpening});
     const data=await res.json();if(!res.ok)throw Error(data.error||"The studio could not review this take.");result=data;
     }
-   }else result=window.roomLocalReview(t,teachers.split(","));
+   }else throw Error("Connect a studio to compare the melody.");
    emit("analysis",{id,result,persisted:{}});
   }catch(e){emit("analysisError",{id,message:e.message||"Review could not be completed."});}
  }
@@ -218,21 +237,24 @@
    const buffer=await ac.decodeAudioData(await file.arrayBuffer());
    if(buffer.duration<2 || buffer.duration>300)throw Error("Choose a recording between 2 seconds and 5 minutes.");
    const mono=new Float32Array(buffer.length);
+   let strongest=0,maxEnergy=-1;
    for(let ch=0;ch<buffer.numberOfChannels;ch++){
-    const data=buffer.getChannelData(ch);
-    for(let i=0;i<data.length;i++)mono[i]+=data[i]/buffer.numberOfChannels;
+    const channel=buffer.getChannelData(ch);let energy=0;
+    for(let i=0;i<channel.length;i+=8)energy+=channel[i]*channel[i];
+    if(energy>maxEnergy){maxEnergy=energy;strongest=ch;}
    }
+   mono.set(buffer.getChannelData(strongest));
    const rate=buffer.sampleRate, opening=mono.subarray(0,rate*30),pulse=new RoomPulse(rate,0);
    pulse.consume(opening);
    let energy=0,peak=0;for(const x of opening){energy+=x*x;peak=Math.max(peak,Math.abs(x));}
    const t={id:"import-"+Date.now()+"-"+(++serial),created:Date.now(),duration:buffer.duration,
-    blob:wav([mono],rate),rate,hits:pulse.hits,peak,rms:Math.sqrt(energy/opening.length)};
+    blob:wav([mono],rate),rate,novelty:pulse.novelty,tonalFraction:pulse.tonalFraction,hits:pulse.hits,peak,rms:Math.sqrt(energy/opening.length)};
    let persisted=true;try{await store("put",t);}catch{sessionTakes.set(t.id,t);persisted=false;}
    await takes(t.id);
    if(!persisted)emit("notice",{message:"This import is available for this session."});
   }catch(e){emit("notice",{message:e.message||"Choose a supported audio file."});}
  };
- window.FretroomNative={takes,play,seek(time){if(player)player.currentTime=time;},stopTakePlayback:stopPlayer,
+ window.FretroomNative={takes,play,measureTake,seek(time){if(player)player.currentTime=time;},stopTakePlayback:stopPlayer,
   start:(p,b,example,click)=>start(example?"example":"practice",p,b,click),tune:()=>start("tuner"),record:()=>start("record"),
   stop:()=>{void finish();stopPlayer();},save:id=>exportTake(id,false),shareTake:id=>exportTake(id,true),savedReview:()=>null,analyze};
  document.addEventListener("visibilitychange",()=>{if(document.hidden){void finish();stopPlayer();}});

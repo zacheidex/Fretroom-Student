@@ -16,6 +16,7 @@ There is no timer-driven finger animation masquerading as a detected note.
 | P–I–M–A | 6, 3, 2, 1 | 4 |
 | P–A–M–I | 6, 1, 2, 3 | 4 |
 | P–I–M–A–M–I | 6, 3, 2, 1, 2, 3 | 3; two beats per pattern |
+| Alternate picking, down–up | 6, 6, 6, 6 | 4 |
 | Tremolo, P–A–M–I | 6, 1, 1, 1 | 4 |
 
 P is thumb, I index, M middle and A ring. String 1 is the thinnest. Tempo assumes
@@ -32,28 +33,13 @@ stops and saves capture. An interrupted file is repaired when the app reopens.
 Takes are never automatically pruned. Export anything you want to keep after
 uninstalling.
 
-**Try an example recording** plays a 24-second excerpt by Alisa Gladyseva. The review covers tone, note accuracy, rhythm and phrasing. Tap a timestamp under
-a teacher’s tip to hear the passage. The suggested exercise plan links a listening task,
-a short drill and a retake. Tone is a guided listening check. The
-audio and reviews are bundled for offline use. To regenerate them from the
-excerpt, run `Build/classical-env/bin/python Tools/prepare-android-example.py`.
-The build verifies the excerpt against the digest in the prepared reviews.
+## Feedback and lesson notes
 
-After **Stop & save**, choose **Review with all teachers**. The public APK measures pluck spacing and timing in the first 30 seconds on the phone. Its four teacher profiles use those measurements to suggest listening points and exercises. For note-by-note melody feedback, try the bundled Spanish Romance example. **View teacher feedback** reopens the selected take’s results offline.
+**Studio** opens with Jun Park for classical guitar or Rin Vale for metal. Tap **Record**, play at least two seconds, then **Stop & save**. Feedback appears automatically for the first 30 seconds. Tap a marked time to replay the passage. Change teachers to review the same take through the other teacher’s lens.
 
-The teacher twins reuse the original app's four simulated profiles:
+Jun connects attack timing and recorded dynamics to a phrasing or voicing exercise. Rin connects spacing and the decay between attacks to a picking or muting exercise. A longer gap can be a rest, an expressive choice, or a missed detection. Tone and fingering prompts are listening exercises. Quiet or unclear recordings get a specific retry exercise. Each teacher also has a playable example. Only the prepared Spanish Romance example and an explicitly requested studio reference comparison can report matched melody notes.
 
-| Teacher | Priority | Example exercise |
-| --- | --- | --- |
-| Jun Park | Pitch and clarity | Connect two confirmed melody notes |
-| Maya Reyes | Rhythm and groove | Count triplets through two bars |
-| Theo Brooks | Touch and phrasing | Shape a two-bar melody phrase |
-| Sora Han | Melody by ear | Sing three notes, then find them |
-
-These are fictional, configured teaching profiles, not trained replicas of
-real teachers. Their prompts and fallback exercises differ. AI only receives
-measured facts, not audio, and cannot diagnose tone, hand position or balance.
-Uncertain recordings retain uncertain feedback regardless of teacher.
+Under **Lesson notes**, paste text or import a UTF-8 .txt or .md file, then tap **Save notes**. The limit is 16,000 characters and 64 KB per file. Keep separate notes for each teacher. For example, “Focus: palm muting in bars 3–4. Sixteenth notes at 100 BPM” selects a muting exercise and a 150 ms timing target. An “Exercise:” line preserves your own teacher’s assignment. **Clear** removes the selected teacher’s notes. Editing notes refreshes the exercise immediately on save. The public app keeps notes, measurements, and recordings on your device.
 
 ## Tuner
 

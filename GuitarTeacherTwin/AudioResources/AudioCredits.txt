@@ -31,3 +31,5 @@ Fretroom uses excerpts of E2, A2, D3, G3, B3 and E4. The excerpts were trimmed, 
 The sample take combines short excerpts of E2, A2, D♯3, G3, B3 and E4 from the same collection with a deliberately late third note.
 
 OpenStringCall.wav is an original six-note teaching sample synthesized for Fretroom using damped string harmonics. It can be edited and shared in example assignments.
+
+MetalStudy.wav is an original synthesized 100 BPM picking exercise rendered by Tools/render-metal-study.py. It contains 28 picked attacks and two written rests.

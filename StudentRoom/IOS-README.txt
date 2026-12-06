@@ -6,27 +6,14 @@ For a physical iPhone, select your development team in Signing & Capabilities
 and use a bundle identifier available to that team. The deployment target is
 iOS 17 or later.
 
-Open Studio, choose the Student workspace, then Spanish Romance practice room.
-The example opens with a 24-second guitar performance and four prepared teacher
-reviews. Tap a timestamp to replay a passage. Practice includes P–I–M–A
-arpeggios, tremolo with an optional metronome, and a tuner. Tap Record to make
-a take, or Import audio to bring in an existing performance.
+In the Student workspace, open Guitar practice room. Choose Classical or Metal.
+Record a take or import audio, then review the timing and exercises. Try Spanish
+Romance for a performed classical example or Sixteenth-note riff for a synthesized
+metal study. Tap a timestamp to replay a marked passage.
 
-Recordings and timing feedback work on-device. To request the full melody and
-timing analysis for a new take, enter your studio host's link under Private
-review server. Then tap Review with all teachers for that take. The opening
-30 seconds go to the selected studio. The portable app ships with an empty
-server address. The original faculty are simulated teaching profiles.
+Open Lesson notes to paste or import a UTF-8 .txt or .md file. Save notes to apply
+them to this teacher. Use a goal, bar range, tempo or an explicit “Exercise:” line.
+Notes and automatic practice reviews stay on-device. Each teacher is simulated.
 
-To distribute an installable beta, archive and sign the project on a Mac and
-use your team's usual TestFlight process. This source package was assembled
-on Linux. Native compilation, signing and iPhone testing are pending.
-
-The self-contained StudentRoom.html is already bundled in the project.
-No Python, Node, API key or download step is needed to build the iOS client.
-Audio attribution is in GuitarTeacherTwin/AudioResources/AudioCredits.txt.
-
-To edit the shared practice interface, use StudentRoom/ and the HTML, CSS and
-JavaScript in Android/app/src/main/assets/. From the Fretroom iOS directory,
-run python3 Tools/build-student-room.py to refresh the bundled HTML before
-rebuilding in Xcode.
+On a configured private studio, explicitly choosing Compare Spanish Romance sends
+only the opening audio to the studio for a melody comparison.

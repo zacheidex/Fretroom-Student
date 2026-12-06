@@ -8,7 +8,7 @@ def launch():
  adb('shell','am','start','-n',PACKAGE+'/com.fretroom.practice.MainActivity');time.sleep(1)
  pid=adb('shell','pidof',PACKAGE).decode().strip();adb('forward','tcp:9224','localabstract:webview_devtools_remote_'+pid);c=Chrome();c.until('document.getElementById("start")!==null',10);return c
 adb('install','-r',str(ROOT/'Build/AndroidApp/debug/Fretroom-debug.apk'));adb('shell','pm','revoke',PACKAGE,'android.permission.RECORD_AUDIO')
-c=launch();c.js('document.getElementById("start").click()');time.sleep(.6)
+c=launch();c.js('document.querySelector("[data-tab=practice]").click();document.getElementById("start").click()');time.sleep(.6)
 adb('shell','uiautomator','dump','/sdcard/window.xml');root=ET.fromstring(adb('shell','cat','/sdcard/window.xml'))
 button=next(n for n in root.iter('node') if n.attrib.get('resource-id','').endswith('permission_allow_foreground_only_button'))
 x1,y1,x2,y2=map(int,re.findall(r'\d+',button.attrib['bounds']));adb('shell','input','tap',str((x1+x2)//2),str((y1+y2)//2))
@@ -16,11 +16,11 @@ c.until('document.getElementById("guidance").textContent==="Play the pattern"',1
 c.js('document.querySelector("[data-tab=record]").click();document.getElementById("record").click()');c.until('document.getElementById("recordStatus").textContent==="Recording…"&&!document.getElementById("record").disabled',10);c.js('document.getElementById("record").click()');c.until('document.getElementById("record").textContent.includes("Record")&&!document.getElementById("record").disabled',10);print('PASS rapid stop leaves recorder usable',flush=True)
 c.js('FretroomNative.takes()');time.sleep(.3);options=c.js('[...document.getElementById("takes").options].map(e=>({id:e.value,text:e.textContent}))');chosen=next(x['id'] for x in options if '0:03' in x['text'])
 c.js(f'document.getElementById("takes").value={json.dumps(chosen)};document.getElementById("takes").dispatchEvent(new Event("change"));document.getElementById("play").click()');c.until('document.getElementById("play").textContent==="Ⅱ"',8);c.until('document.getElementById("play").textContent==="▷"&&Number(document.getElementById("seek").value)===0',12);print('PASS completed playback resets for replay',flush=True)
-adb('shell','am','force-stop',PACKAGE);source=(ROOT/'Build/AndroidApp/take-1796147000000-abcdef12.wav').read_bytes();part=ROOT/'Build/AndroidApp/take-1796147100000-abcd1234.part';part.write_bytes(source[:44144])
+adb('shell','am','force-stop',PACKAGE);source=(ROOT/'GuitarTeacherTwin/AudioResources/SpanishRomanceDemo.wav').read_bytes();part=ROOT/'Build/AndroidApp/take-1796147100000-abcd1234.part';part.write_bytes(source[:44144])
 adb('push',str(part),'/data/local/tmp/'+part.name);adb('shell','run-as',PACKAGE,'cp','/data/local/tmp/'+part.name,'files/recordings/'+part.name);c=launch()
 recovered=adb('exec-out','run-as',PACKAGE,'cat','files/recordings/'+part.name.replace('.part','.wav'));f=wave.open(io.BytesIO(recovered));assert f.getnframes()==22050 and len(recovered)==44144;print('PASS interrupted WAV recovered with correct header',flush=True)
 # Denial is actionable and never starts the microphone.
-adb('shell','pm','revoke',PACKAGE,'android.permission.RECORD_AUDIO');c=launch();c.js('document.getElementById("start").click()');time.sleep(.7)
+adb('shell','pm','revoke',PACKAGE,'android.permission.RECORD_AUDIO');c=launch();c.js('document.querySelector("[data-tab=practice]").click();document.getElementById("start").click()');time.sleep(.7)
 adb('shell','uiautomator','dump','/sdcard/window.xml');root=ET.fromstring(adb('shell','cat','/sdcard/window.xml'))
 button=next((n for n in root.iter('node') if 'permission_deny' in n.attrib.get('resource-id','')),None)
 if button is not None:

@@ -2,19 +2,6 @@
  const byId=id=>document.getElementById(id);
  const wide=matchMedia("(min-width:850px)");
  const nav=document.querySelector("nav"),header=document.querySelector("header");
- const buttons=[...document.querySelectorAll("[data-jump]")];
- function choose(id) {
-  for(const button of buttons) {
-   const active=button.dataset.jump===id;
-   button.setAttribute("aria-pressed",String(active));
-   byId(button.dataset.jump).parentElement.classList.toggle("active-section",active);
-  }
- }
- for(const button of buttons) {
-  const original=button.onclick;
-  button.onclick=()=>{choose(button.dataset.jump);if(!wide.matches)original();};
- }
- choose("tipsTitle");
  function size(){if(wide.matches)header.insertBefore(nav,byId("headerLabel"));else document.body.append(nav);}
  wide.addEventListener("change",size);size();
  const full=byId("screenMode");
@@ -36,15 +23,12 @@
   byId("studioSettings").hidden=false;
   const address=byId("studioAddress");
   try{address.value=localStorage.getItem("fretroom.studio.address")||"";}catch{}
-  address.onchange=()=>{try{localStorage.setItem("fretroom.studio.address",address.value.trim());}catch{}};
+  address.onchange=()=>{window.FretroomNative.takes();try{localStorage.setItem("fretroom.studio.address",address.value.trim());}catch{}};
  }
  const picker=byId("importFile");
  byId("importTake").onclick=()=>picker.click();
  picker.onchange=async()=>{const file=picker.files[0];picker.value="";await window.roomImport(file);};
  const practice=window.Fretroom.event;
  window.Fretroom.event=e=>{practice(e);if(e.type==="takes")draw();};
- document.querySelector('[data-tab="record"]').click();
- byId("tryExample").click();
  draw();
- requestAnimationFrame(()=>window.scrollTo(0,0));
 })();

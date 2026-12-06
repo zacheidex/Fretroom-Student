@@ -7,15 +7,16 @@ chrome(async({call,js,until,sleep})=>{
  await call("Emulation.setDeviceMetricsOverride",{width:1366,height:850,deviceScaleFactor:1,mobile:false});
  await call("Page.addScriptToEvaluateOnNewDocument",{source:'const AudioElement=window.Audio;window.Audio=class extends AudioElement{constructor(...args){super(...args);window.demoPlayback=this;}};'});
  await call("Page.navigate",{url:pathToFileURL(path.join(root,"GuitarTeacherTwin/StudentRoom.html")).href});
- await until('document.querySelectorAll("#teacherCards img").length===4 && [...document.querySelectorAll("#teacherCards img")].every(i=>i.complete&&i.naturalWidth)');
+ await until('document.querySelector("#teacherPortrait")?.naturalWidth>0');
+ await js('document.getElementById("tryExample").click()');
  await js('document.getElementById("play").click()');
  await until('window.demoPlayback?.currentTime>0');
  const read=()=>js('window.demoPlayback.ended?24:window.demoPlayback.currentTime');
  let phase=0,prev=-1;const times=[];
  for(let i=0;;i++){
   const t=await read();if(t>=23.95 || t<prev)break;
-  if(t>=7&&phase===0){await js('document.querySelector("[data-jump=categoriesTitle]").click()');phase++;}
-  if(t>=15&&phase===1){await js('document.querySelector("[data-jump=planTitle]").click()');phase++;}
+  if(t>=7&&phase===0){await js('document.getElementById("feedback").scrollIntoView()');phase++;}
+  if(t>=15&&phase===1){await js('document.getElementById("exercisePlan").scrollIntoView()');phase++;}
   const buffer=await call("Page.captureScreenshot",{format:"jpeg",quality:88});
   const name="frame-"+String(i).padStart(4,"0")+".jpg";fs.writeFileSync(path.join(frames,name),Buffer.from(buffer.data,"base64"));
   times.push({name,t});prev=t;await sleep(150);

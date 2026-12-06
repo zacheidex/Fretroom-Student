@@ -80,84 +80,44 @@ results['recording_provider_requires_uri_grant']=True
 count=c.js('document.getElementById("takes").options.length');adb('shell','am','force-stop',PACKAGE);adb('shell','am','start','-n',PACKAGE+'/com.fretroom.practice.MainActivity');time.sleep(1);c=connect()
 c.until(f'document.getElementById("takes").options.length==={count}',10)
 assert not c.js('document.getElementById("start").disabled');results['takes_survive_restart']=True
-# Review the new silent take through the installed build. It must stay tied to its
-# take and teacher after a restart. Silent inputs get the local recording guide.
+# Reopen real recordings with real signal measurements on the offline device.
 tab('record')
-c.js(f'document.getElementById("takes").value={json.dumps(id)};document.getElementById("takes").dispatchEvent(new Event("change"))')
-click('analyze')
-c.until('!document.getElementById("feedback").hidden',90)
-assert 'quiet' in value('sharedObservation').lower()
-assert 'Set the level' in value('exercisePlan') and 'Too quiet' in value('categories')
-assert c.js('document.querySelectorAll("#teacherCards article").length===4')
-click('analyze')
-assert value('analyze')=='View teacher feedback'
-results['saved_take_review']=True
-if c.js("window.FretroomOnDeviceReviews"):
- assert c.js(f'["jun","maya","theo","sora"].every(t=>JSON.parse(FretroomNative.savedReview({json.dumps(id)},t)).coach.source==="on-device")')
- results['on_device_reviews_saved_with_recording']=True
-
-airplane=adb('shell','settings','get','global','airplane_mode_on').decode().strip()
-try:
- adb('shell','cmd','connectivity','airplane-mode','enable')
- assert adb('shell','settings','get','global','airplane_mode_on').decode().strip()=='1'
- adb('shell','am','force-stop',PACKAGE)
- adb('shell','am','start','-n',PACKAGE+'/com.fretroom.practice.MainActivity')
- time.sleep(1);c=connect();record_events();tab('record')
- c.until(f'[...document.getElementById("takes").options].some(o=>o.value==={json.dumps(id)})',10)
- c.js(f'document.getElementById("takes").value={json.dumps(id)};document.getElementById("takes").dispatchEvent(new Event("change"))')
- assert c.js('document.querySelectorAll("#teacherCards article").length===4')
- click('analyze');assert value('analyze')=='View teacher feedback'
- assert 'quiet' in value('sharedObservation').lower()
- results['saved_review_after_restart_offline']=True
- click('tryExample')
- c.until('document.getElementById("takes").value==="romance-example"',10)
- assert c.js('document.getElementById("exports").hidden')
- assert c.js('[...document.querySelectorAll("#categories dt")].map(n=>n.textContent).join("/")')=='Tone/Note accuracy/Rhythm/Phrasing'
- assert '39 of 40' in value('categories') and '106 BPM' in value('categories')
- assert '21.1 s' in value('exercisePlan')
- assert c.js('document.querySelectorAll("#exercisePlan>li").length')==3
- c.js('document.querySelector("[data-jump=categoriesTitle]").click()');shot('v06-categories.png')
- c.js('document.querySelector("[data-jump=tipsTitle]").click()');shot('v06-tips.png')
- c.js('document.querySelector("[data-jump=planTitle]").click()');shot('v06-plan.png')
- results['categorized_feedback_and_recording_specific_plan']=True
- observations=[]
- for profile in ['jun','maya','theo','sora']:
-  card = f'document.querySelector("[data-teacher={profile}]")'
-  observations.append(c.js(card+'.querySelector(".observation").textContent'))
-  assert c.js(card+'.querySelector("img").complete && '+card+'.querySelector("img").naturalWidth>0')
-  expected=c.js(f'RomanceExample.teachers["{profile}"].listening_point.time')
-  c.js(card+'.querySelector(".moments button").click()')
-  c.until('document.getElementById("play").textContent==="Ⅱ"',8)
-  c.until(f'Number(document.getElementById("seek").value)>=Math.max(0,{expected}-1.3)',6)
-  click('play');c.until('document.getElementById("play").textContent==="▷"',5)
- assert len(set(observations))==4
- assert c.js('nativeEvents.every(e=>e.type!=="analysisStarted"&&e.type!=="analysisError")')
- results['four_distinct_offline_example_reviews_with_audio']=True
- # Older reviews held the coach and broad categories without numeric note counts.
- legacy_id='take-1234567890123-12345678.wav'
- c.js(f"""(() => {{
-  const id = {json.dumps(legacy_id)};
-  const review = {{coach:RomanceExample.teachers.jun,melody:{{status:"recognized"}},timing:{{estimated_bpm:75}},moments:[]}};
-  localStorage.setItem("fretroom.review."+id+".jun",JSON.stringify(review));
-  Fretroom.event({{type:"takes",takes:[{{id,created:0,duration:15}}],selected:id}});
- }})()""")
- assert 'Opening melody recognized' in value('categories') and '75 BPM' in value('categories')
- assert c.js('document.querySelectorAll("#teacherCards article").length')==1
- # Complete another profile with richer measurements and a pitch-check marker.
- c.js(f"""Fretroom.event({{type:"analysis",id:{json.dumps(legacy_id)},persisted:{{maya:false}},result:{{
-  coaches:{{maya:RomanceExample.teachers.maya}},status:"analyzed",
-  melody:{{status:"recognized",matched_notes:18,reference_notes:19}},timing:{{estimated_bpm:75}},
-  moments:[{{time:3.25,label:"Possible note to check",detected:"A4",expected:"B4"}}]
- }}}})""")
- assert '18 of 19' in value('categories') and 'detected A4' in value('exercisePlan') and 'expected B4' in value('exercisePlan')
- assert c.js('document.querySelectorAll("#teacherCards article").length')==2
- c.js(f'for(const t of ["jun","maya"])localStorage.removeItem("fretroom.review."+{json.dumps(legacy_id)}+"."+t);FretroomNative.takes()')
- results['legacy_partial_and_pitch_specific_plan']=True
-
-finally:
- if airplane!='1':adb('shell','cmd','connectivity','airplane-mode','disable')
-
-for name in ['practice','record','tuner']:
- tab(name);assert c.js('document.documentElement.scrollWidth<=innerWidth');c.js('scrollTo(0,0)');shot('app-'+name+'-v03.png')
+def select_take(take):
+ c.js(f'document.getElementById("takes").value={json.dumps(take)};document.getElementById("takes").dispatchEvent(new Event("change"))')
+ c.until('!document.getElementById("feedback").hidden',12)
+select_take(id)
+assert 'Too quiet' in value('finding') and 'Set the input' in value('exercisePlan')
+results['automatic_quiet_review_after_restart']=True
+def select_style(style):c.js(f'document.querySelector("[data-style={style}]").click()')
+select_style('classical');click('tryExample')
+assert '39 of 40' in value('categories') and value('teacherName')=='Jun Park'
+click('replayMoment');c.until('Number(document.getElementById("seek").value)>10',8);click('play')
+select_style('metal')
+assert value('teacherName')=='Rin Vale' and '28 attacks' in value('categories') and 'ms typical spacing' in value('categories')
+click('replayMoment');c.until('Number(document.getElementById("seek").value)>1',8);click('play')
+results['two_styles_and_bundled_audio_replay']=True
+# Seed the sandbox with the WAV bytes of a real and a synthesized performance.
+# These are opened via the normal saved-take path, separate from the prepared examples.
+for index,(style,wav,expected) in enumerate([('classical','SpanishRomanceDemo.wav','Dynamics'),('metal','MetalStudy.wav','Note endings')]):
+ take=f'take-{int(time.time()*1000)}-{index:08x}.wav'
+ select_style(style)
+ with (ROOT/'GuitarTeacherTwin/AudioResources'/wav).open('rb') as audio:
+  subprocess.run(ADB+['shell','-T','run-as',PACKAGE,'sh','-c',f"'cat > files/recordings/{take}'"],stdin=audio,check=True)
+ c.js('FretroomNative.takes()');c.until(f'[...document.getElementById("takes").options].some(o=>o.value==={json.dumps(take)})',10)
+ select_take(take);assert expected in value('categories'),value('categories')
+ assert '39 of 40' not in value('categories')
+ if style=='metal':assert '28 attacks' in value('categories') and 'ms' in value('sharedObservation')
+results['real_recordings_measured_without_network']=True
+c.js('document.getElementById("contextEditor").open=true;document.getElementById("lessonNotes").value="Focus: palm muting in bars 3–4 at 100 BPM. Sixteenth notes."')
+click('saveNotes');assert 'Control the mute' in value('exercisePlan') and '100 BPM' in value('categories')
+select_style('classical')
+assert 'Control the mute' not in value('exercisePlan')
+select_style('metal');click('openDrill');assert c.js('document.getElementById("pattern").value==="alternate" && document.getElementById("tempo").value==="100"')
+click('hear');c.until('!document.getElementById("exampleStatus").hidden',8);click('stopExample')
+adb('shell','am','force-stop',PACKAGE);adb('shell','am','start','-n',PACKAGE+'/com.fretroom.practice.MainActivity');time.sleep(.7);c=connect()
+assert value('teacherName')=='Rin Vale';assert 'palm muting' in c.js('document.getElementById("lessonNotes").value')
+click('tryExample');assert 'bars 3–4' in value('exercisePlan')
+click('clearNotes');assert not c.js('FretroomNative.readNotes("metal")')
+results['persistent_style_specific_context_and_drill']=True
 results['physical_microphone_tested']=False
 (OUT/'android-app-results.json').write_text(json.dumps(results,indent=2)+'\n');print(json.dumps(results,indent=2),flush=True)

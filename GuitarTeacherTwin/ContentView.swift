@@ -231,7 +231,7 @@ struct Dashboard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             #if os(iOS)
-            StudioButton(title: l("Spanish Romance practice room", "西班牙罗曼史练习室", "스페인 로망스 연습실"), icon: "waveform") { showingStudentRoom = true }
+            StudioButton(title: l("Guitar practice room", "吉他练习室", "기타 연습실"), icon: "waveform") { showingStudentRoom = true }
                 .accessibilityIdentifier("studentPracticeRoom")
                 .sheet(isPresented: $showingStudentRoom) { StudentPracticeRoom() }
             #endif

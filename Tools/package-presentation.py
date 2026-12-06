@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 parser=argparse.ArgumentParser()
 parser.add_argument('destination',type=Path)
+parser.add_argument("--apps-only",action="store_true",help="Prepare the public mobile release without presentation materials.")
 args=parser.parse_args()
 root=Path(__file__).resolve().parents[1]
 build=root/'Build/Presentation'
@@ -21,7 +22,7 @@ with zipfile.ZipFile(ios,'w',zipfile.ZIP_DEFLATED,compresslevel=7) as out:
         for p in sorted((root/folder).rglob('*')):
             if p.is_file() and not any(part.startswith('.') or part=='xcuserdata' for part in p.relative_to(root).parts):
                 out.write(p,'Fretroom iOS/'+str(p.relative_to(root)))
-    editable=[root/'Tools/build-student-room.py',root/'Android/spanish-romance-example.json']
+    editable=[root/'Tools/build-student-room.py',root/'Android/spanish-romance-example.json',root/'Android/student-examples.json']
     editable.extend((root/'StudentRoom').glob('*.js'))
     editable.append(root/'StudentRoom/room.css')
     editable.extend((root/'Android/app/src/main/assets').glob('*'))
@@ -32,6 +33,10 @@ metadata=json.loads((android/'apk-info.json').read_text())
 apk=android/'Fretroom.apk'
 if metadata['debug'] or hashlib.sha256(apk.read_bytes()).hexdigest()!=metadata['sha256']:
     raise ValueError("The Android release APK does not match its signed-build metadata.")
+if args.apps_only:
+    shutil.copy2(apk,destination/f"Fretroom-{metadata['version']}.apk")
+    print(destination)
+    raise SystemExit(0)
 slides=build/'Fretroom Guitar Teacher Pitch.pptx'
 with zipfile.ZipFile(slides) as deck:
     for member in deck.namelist():

@@ -34,3 +34,34 @@
 #teacherExercises details+details {border-top:1px solid var(--line)}
 #teacherExercises ol {padding-left:20px}
 #teacherExercises p {font-size:12px;color:var(--muted)}
+
+/* Student studio uses the photographic teacher cards from the original practice room. */
+#recordTab>.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0}
+#recordTab h1{font:clamp(30px,6.8vw,44px)/1.05 Georgia,serif;letter-spacing:-1.1px;margin:0}
+.style-switch{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:22px;background:var(--card)}
+.style-switch button{border-radius:18px;min-height:38px;padding:0 12px;background:transparent;color:var(--muted);font-size:13px}
+.style-switch button[aria-pressed=true]{background:var(--forest);color:white}
+.studio-profile{margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.portrait-card{isolation:isolate;position:relative;min-height:165px;display:flex;align-items:flex-end;background:#282a20}
+.portrait-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:68% 36%;z-index:-2}
+.portrait-card:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(18,23,17,.89),rgba(18,23,17,.51) 42%,transparent 77%)}
+.portrait-caption{color:#fff9ed;padding:21px;max-width:65%}
+.portrait-caption h2{color:inherit;font:34px/1.05 Georgia,serif;margin:4px 0 8px}
+#teacherSubject{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;font-weight:650}
+#teacherFocus{font:14px/1.35 Georgia,serif;color:#f0e8d6}
+#contextEditor summary{cursor:pointer;padding:14px 18px;color:var(--forest);font-weight:600;font-size:14px}
+#notesBadge{float:right;color:var(--muted);font-size:12px;font-weight:400}
+.note-editor{padding:2px 16px 12px}
+.note-editor textarea{box-sizing:border-box;width:100%;resize:vertical;margin:6px 0 12px;padding:10px;font:inherit;line-height:1.4;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.note-actions{display:flex;gap:8px;flex-wrap:wrap}.note-actions button{min-height:40px;padding:5px 12px}
+.recorder .record-time{font:25px/1.2 Georgia,serif;margin:0;font-variant-numeric:tabular-nums}
+.recorder .record-level{margin:12px 0 6px}.recorder #recordStatus{margin:4px 0 12px}
+#tryExample,#importTake{min-height:42px;margin:3px 8px 0 0}
+.lesson-review>.heading h2{font:26px Georgia,serif}.review-card h3,.plan-heading{font:21px Georgia,serif;margin:0 0 8px}
+#sharedObservation{margin:0;font-size:15px;line-height:1.5}.review-card #categories{padding:0;margin:10px 0 0}
+.review-card #categories:empty{display:none}.review-card #categories>div{padding:9px 0 0}
+#replayMoment{min-height:40px;margin-top:10px}
+.lesson-cue{padding:9px 13px;border-left:3px solid #b28d51;font:15px/1.5 Georgia,serif;overflow-wrap:anywhere}
+#exercisePlan{margin-bottom:12px}#exercisePlan p{overflow-wrap:anywhere}
+#referenceStatus:empty{display:none}
+@media(max-width:370px){#recordTab>.heading{flex-wrap:wrap}}

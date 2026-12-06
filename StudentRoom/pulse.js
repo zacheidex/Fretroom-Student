@@ -1,12 +1,15 @@
 // Spectral-flux onset detection for the student room. Work on the sample clock
 // so rendering delays never add, remove, or move measured attacks.
 class RoomPulse {
- constructor(rate, start, click=false) {
+ constructor(rate, start, click=false, metal=false) {
   this.stride=Math.max(1,Math.round(rate/16000));
   this.rate=rate/this.stride;
-  this.start=start; this.click=click;
+  this.start=start; this.click=click; this.metal=metal;this.activeFrames=0;this.tonalFrames=0;
   this.window=new Float64Array(1024);
   this.hann=this.window.map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/1023));
+  // Offline reviews can use neighboring frames. The live detector remains causal.
+  this.logFrames=start===0?[0,1,2].map(()=>new Float64Array(513)):null;
+  this.novelty={first:768/this.rate,step:128/this.rate,values:[]};this.frameIndex=0;
   this.previous=new Float64Array(512);this.real=new Float64Array(1024);this.imag=new Float64Array(1024);
   this.total=0; this.sum=0; this.samples=0; this.energy=0; this.noise=.0002;
   this.history=[]; this.hits=[]; this.candidate=-Infinity;
@@ -18,6 +21,7 @@ class RoomPulse {
    return {b0,b1:hi?-2*b0:a1,a1,a2:(1-alpha)*norm,z1:0,z2:0};
   });
  }
+ get tonalFraction(){return this.tonalFrames/Math.max(1,this.activeFrames);}
  consume(input) {
   for(let x of input) {
    for(const f of this.filters) {
@@ -50,24 +54,35 @@ class RoomPulse {
     }
    }
   }
+  const logs=this.logFrames?.[this.frameIndex%3];
+  const past=this.logFrames?.[(this.frameIndex+1)%3];
+  let novelty=0;
   let flux=0,mags=0,power=0,log=0,bins=0;
   for(let i=1;i<n/2;i++){
    const hz=i*this.rate/n;if(hz<65||hz>5000)continue;
    const p=r[i]*r[i]+im[i]*im[i],v=Math.sqrt(Math.max(0,Math.sqrt(p)-(this.click?n*.00015:0)));
+   if(logs){
+    logs[i]=Math.log1p(2*Math.sqrt(p));
+    novelty+=Math.max(0,logs[i]-Math.max(past[i-1],past[i],past[i+1]));
+   }
    power+=p;log+=Math.log(Math.max(1e-18,p));bins++;
    flux+=Math.max(0,v-this.previous[i]);mags+=v;this.previous[i]=v;
   }
+  if(logs && this.frameIndex>=2)this.novelty.values.push(novelty/bins);
+  this.frameIndex++;
   flux/=Math.max(1e-9,mags);
+  const flatness=Math.exp(log/bins)/Math.max(1e-18,power/bins);
+  if(level>.001){this.activeFrames++;if(flatness<.27)this.tonalFrames++;}
   const prior=this.prior, last=this.hits.at(-1)??-100, loud=prior.level>Math.max(.0008,this.noise*2.4);
   if(prior.flux>this.before && prior.flux>=flux && prior.flux>prior.threshold && loud &&
      prior.time>=this.start-(this.click?n/(2*this.rate):0) && prior.time-last>.075)this.candidate=prior.time;
-  if(prior.time-this.candidate<=(this.click ? .032 : 0) && loud && prior.flatness<(this.click?.001:.025)){
+  if(prior.time-this.candidate<=(this.click ? .032 : this.metal ? .070 : 0) && loud && prior.flatness<(this.click?.001:this.metal?.30:.025)){
    this.hits.push(this.candidate);this.candidate=-Infinity;
   }
   const mid=RoomMedian(this.history),mad=RoomMedian(this.history.map(x=>Math.abs(x-mid)));
   this.before=prior.flux;
   this.prior={flux,threshold:Math.max(.06,mid+3.2*Math.max(.002,mad)),time:sec-n/(2*this.rate),
-   level,flatness:Math.exp(log/bins)/Math.max(1e-18,power/bins)};
+   level,flatness};
   this.history.push(flux);if(this.history.length>64)this.history.shift();
  }
 }

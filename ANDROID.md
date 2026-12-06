@@ -1,6 +1,6 @@
 # Android app and private practice room
 
-The public Android release includes arpeggios, tremolo with an optional metronome, tuning, recording, and playback. It reviews the timing of new takes on the phone. The bundled Spanish Romance example includes a prepared melody analysis and feedback from four simulated teachers. [Download the release](https://github.com/zacheidex/Fretroom-Student/releases/latest) · [Android instructions](Android/README.md)
+The public Android release includes two practice teachers, classical arpeggios, alternate picking, tremolo, tuning, and recording. New takes are reviewed on the phone, and each teacher uses their own set of lesson notes to suggest exercises. [Download the release](https://github.com/zacheidex/Fretroom-Student/releases/latest) · [Android instructions](Android/README.md)
 
 The following setup is for the optional self-hosted studio and its browser app. Android builds made with `--with-private-studio` can request a melody review from that server.
 

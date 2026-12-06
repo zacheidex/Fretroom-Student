@@ -20,6 +20,10 @@ public final class PulseAnalyzer {
     private final double[] real=new double[WINDOW], imag=new double[WINDOW], previousSpectrum=new double[WINDOW/2];
     private final double[] fluxHistory=new double[64];
     private final List<Double> hits=new ArrayList<>();
+    private final double[][] logFrames;
+    private final List<Double> novelty=new ArrayList<>();
+    private int frameIndex;
+    private int activeFrames, tonalFrames;
     private int decimationCount, position, total, hop, historyCount, historyIndex;
     private double decimationSum, hopEnergy, hopPeak, noise=.0002, lastHit=-100, priorFlux, beforeFlux, priorTime;
     private double candidateTime = Double.NEGATIVE_INFINITY;
@@ -28,13 +32,17 @@ public final class PulseAnalyzer {
         this(sampleRate, bpm, subdivision, ignoreUntil, false, listener);
     }
     public PulseAnalyzer(int sampleRate,int bpm,int subdivision,double ignoreUntil,boolean clickFiltered,Listener listener) {
+        this(sampleRate,bpm,subdivision,ignoreUntil,clickFiltered,false,listener);
+    }
+    public PulseAnalyzer(int sampleRate,int bpm,int subdivision,double ignoreUntil,boolean clickFiltered,boolean metal,Listener listener) {
         // Notching the click also reduces the flatness of broadband room noise.
         // Use a stricter tonality check for this filtered input.
-        flatnessLimit = clickFiltered ? .001 : .025;
+        logFrames=ignoreUntil==0 ? new double[3][WINDOW/2+1] : null;
+        flatnessLimit = clickFiltered ? .001 : metal ? .30 : .025;
         // Frequency compression otherwise magnifies faint residual click echoes
         // during the sustain of a guitar note.
         spectralFloor = clickFiltered ? WINDOW * .00015 : 0;
-        confirmationWindow = clickFiltered ? .032 : 0;
+        confirmationWindow = clickFiltered ? .032 : metal ? .070 : 0;
         stride=Math.max(1,Math.round(sampleRate/16000f));rate=sampleRate/(double)stride;
         this.subdivision=subdivision;targetGap=60.0/bpm/subdivision;this.listener=listener;
         calibrationEnd = clickFiltered ? TremoloMetronome.CALIBRATION_SECONDS : ignoreUntil;
@@ -59,19 +67,29 @@ public final class PulseAnalyzer {
         if(level<noise)noise=.98*noise+.02*level;
         for(int i=0;i<WINDOW;i++){real[i]=ring[(position+i)%WINDOW]*hann[i];imag[i]=0;}
         fft(real,imag);
+        double[] logs=logFrames==null?null:logFrames[frameIndex%3];
+        double[] past=logFrames==null?null:logFrames[(frameIndex+1)%3];
+        double noveltySum=0;
         double flux=0,energy=0,powerSum=0,logPower=0;int bins=0;
         for(int i=1;i<WINDOW/2;i++) {
             double hz=i*rate/WINDOW;
             if(hz<65||hz>5000)continue;
             // Compression keeps a quiet treble pluck visible over a ringing bass.
             double power=real[i]*real[i]+imag[i]*imag[i];
+            if(logs!=null){
+                logs[i]=Math.log1p(2*Math.sqrt(power));
+                noveltySum+=Math.max(0,logs[i]-Math.max(past[i-1],Math.max(past[i],past[i+1])));
+            }
             powerSum+=power;logPower+=Math.log(Math.max(1e-18,power));bins++;
             double magnitude=Math.sqrt(Math.max(0, Math.sqrt(power) - spectralFloor));
             flux+=Math.max(0,magnitude-previousSpectrum[i]);energy+=magnitude;
             previousSpectrum[i]=magnitude;
         }
+        if(logs!=null && frameIndex>=2)novelty.add(noveltySum/Math.max(1,bins));
+        frameIndex++;
         flux/=Math.max(energy,1e-9);
         double flatness=Math.exp(logPower/Math.max(1,bins))/Math.max(1e-18,powerSum/Math.max(1,bins));
+        if(level>.001){activeFrames++;if(flatness<.27)tonalFrames++;}
         double[] history=Arrays.copyOf(fluxHistory,historyCount);
         double median=median(history),mad=0;
         if(history.length>0){for(int i=0;i<history.length;i++)history[i]=Math.abs(history[i]-median);mad=median(history);}
@@ -113,6 +131,10 @@ public final class PulseAnalyzer {
         }
         return f;
     }
+    public List<Double> novelty(){return novelty;}
+    public double noveltyStart(){return (WINDOW/2+2*HOP)/rate;}
+    public double noveltyStep(){return HOP/rate;}
+    public double tonalFraction(){return tonalFrames/(double)Math.max(1,activeFrames);}
     public List<Double> hitTimes(){return new ArrayList<>(hits);}
     private static double median(double[] values){
         if(values.length==0)return 0;double[] copy=values.clone();Arrays.sort(copy);int n=copy.length;
