@@ -6,8 +6,12 @@ ROOT=Path(__file__).resolve().parents[1];ADB=[str(ROOT/'Build/AndroidSDK/platfor
 def adb(*args):return subprocess.check_output(ADB+list(args))
 def launch():
  adb('shell','am','start','-n',PACKAGE+'/com.fretroom.practice.MainActivity');time.sleep(1)
- pid=adb('shell','pidof',PACKAGE).decode().strip();adb('forward','tcp:9224','localabstract:webview_devtools_remote_'+pid);c=Chrome();c.until('document.getElementById("start")!==null',10);return c
-adb('install','-r',str(ROOT/'Build/AndroidApp/debug/Fretroom-debug.apk'));adb('shell','pm','revoke',PACKAGE,'android.permission.RECORD_AUDIO')
+ pid=adb('shell','pidof',PACKAGE).decode().strip();adb('forward','tcp:9224','localabstract:webview_devtools_remote_'+pid);c=Chrome();c.until('typeof window.Fretroom?.event==="function" && document.getElementById("start")!==null',10);return c
+def reset_permission_prompt():
+ adb('shell','pm','revoke',PACKAGE,'android.permission.RECORD_AUDIO')
+ adb('shell','pm','clear-permission-flags',PACKAGE,'android.permission.RECORD_AUDIO','user-set','user-fixed')
+adb('shell','input','keyevent','KEYCODE_WAKEUP');adb('shell','wm','dismiss-keyguard')
+adb('install','-r',str(ROOT/'Build/AndroidApp/debug/Fretroom-debug.apk'));reset_permission_prompt()
 c=launch();c.js('document.querySelector("[data-tab=practice]").click();document.getElementById("start").click()');time.sleep(.6)
 adb('shell','uiautomator','dump','/sdcard/window.xml');root=ET.fromstring(adb('shell','cat','/sdcard/window.xml'))
 button=next(n for n in root.iter('node') if n.attrib.get('resource-id','').endswith('permission_allow_foreground_only_button'))
@@ -20,7 +24,7 @@ adb('shell','am','force-stop',PACKAGE);source=(ROOT/'GuitarTeacherTwin/AudioReso
 adb('push',str(part),'/data/local/tmp/'+part.name);adb('shell','run-as',PACKAGE,'cp','/data/local/tmp/'+part.name,'files/recordings/'+part.name);c=launch()
 recovered=adb('exec-out','run-as',PACKAGE,'cat','files/recordings/'+part.name.replace('.part','.wav'));f=wave.open(io.BytesIO(recovered));assert f.getnframes()==22050 and len(recovered)==44144;print('PASS interrupted WAV recovered with correct header',flush=True)
 # Denial is actionable and never starts the microphone.
-adb('shell','pm','revoke',PACKAGE,'android.permission.RECORD_AUDIO');c=launch();c.js('document.querySelector("[data-tab=practice]").click();document.getElementById("start").click()');time.sleep(.7)
+reset_permission_prompt();c=launch();c.js('document.querySelector("[data-tab=practice]").click();document.getElementById("start").click()');time.sleep(.7)
 adb('shell','uiautomator','dump','/sdcard/window.xml');root=ET.fromstring(adb('shell','cat','/sdcard/window.xml'))
 button=next((n for n in root.iter('node') if 'permission_deny' in n.attrib.get('resource-id','')),None)
 if button is not None:
