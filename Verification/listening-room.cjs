@@ -20,14 +20,12 @@ withChrome(async ({call, js, until, upload, errors}) => {
   await js('window.lastReferenceHz=null;const original=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){const osc=original.call(this);const start=osc.start.bind(osc);osc.start=(...args)=>{window.lastReferenceHz=osc.frequency.value;return start(...args);};return osc;};listeningDetails.querySelector(".text-button").click()');
   await until('Math.abs(window.lastReferenceHz-392)<.1');
   await js('listeningDetails.querySelector("button.secondary").click()');await until('Number(seek.value)>3');
-  await js('document.querySelector("[data-style=metal]").click()');
-  assert.doesNotMatch(await js('listeningDetails.innerText'), /G♯4/);
-  await js('document.querySelector("[data-style=classical]").click()');
-  assert.match(await js('listeningDetails.innerText'),/G♯4/);
+  await js('Array.from(listeningDetails.querySelectorAll("button")).find(b=>b.textContent.includes("Two-note landing")).click()');
+  assert.deepEqual(await js('Array.from(fingers.querySelectorAll("strong")).map(s=>s.textContent)'),["A4","G4"]);
   await call("Page.reload");await until('!!window.FretroomNative');
   await js('document.querySelector("[data-tab=record]").click()');
   await until('takes.value.startsWith("import-") && !feedback.hidden');
   assert.match(await js('listeningDetails.innerText'),/G♯4/);
   assert.deepEqual(errors,[]);
-  console.log("Live audio review, saved take, replay, style isolation and persisted review passed.");
+  console.log("Live audio review, saved take, replay, personalized target pitches and persisted review passed.");
 }).catch(error=>{console.error(error.message);process.exitCode=1;});

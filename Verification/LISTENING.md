@@ -1,5 +1,18 @@
 # Listening review validation
 
+## Classical studio (0.11.0)
+
+A controlled take used recorded guitar plucks, three room-noise bursts before the first note, a decaying train of contact impulses on one ringing note, and progressively shorter note intervals. The Android file picker imported the AAC, saved it as a take, and received both a possible-buzz replay marker and a pace marker from the local studio. The buzz marker was within 0.1 seconds of the intervention. A short noise burst on a pluck produced an attack marker instead. The clean and noisy-lead-in controls produced neither fault. Two unedited human guitar recordings produced no buzz marker. These checks establish selectivity on the tested material. Upper overtones alone cannot identify the physical source of a buzz.
+
+For Spanish Romance, exact melody pitches independently anchor a moving beat. A controlled change from 87 to 130 BPM was recovered against the score. Without a score, the app reports recurring pluck intervals in milliseconds. The measurements cover the first 30 seconds and replay times are relative to the original recording.
+
+All nine classical assignments opened on a phone-width screen. In the two-note landing exercise, a D4 from the test microphone held the A4 target. A4 followed by G4 completed the round. The pitch check applies to isolated, single-note targets. Pulse and right-hand drills count plucks and show timing.
+
+```sh
+python Verification/listening-artifacts.test.py
+node Verification/interactive-room.cjs
+```
+
 ## Teaching twins (0.10.0)
 
 The same Spanish Romance take was submitted to the live local studio with different lesson profiles. In every classical run, the audio review flagged G♯4 at measure 2, beat 3 and identified G4 as the target. A separate Qwen prompt selected the exercise and its stage. The passages below describe the supplied test cues.

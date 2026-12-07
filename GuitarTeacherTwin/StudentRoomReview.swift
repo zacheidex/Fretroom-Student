@@ -10,7 +10,7 @@ enum StudentRoomReview {
     }
 
     static func request(address: String, teachers: String, audio: Data, lesson: String? = nil) async throws -> [String: Any] {
-        let listening = ["listen-classical","listen-metal","listen-classical-romance"].contains(teachers)
+        let listening = ["listen-classical","listen-classical-romance"].contains(teachers)
         guard let entry = URL(string: address), let host = entry.host?.lowercased(),
               entry.user == nil, entry.password == nil, entry.query == nil, entry.fragment == nil,
               entry.scheme == "https" || (entry.scheme == "http" && isLocal(host)),

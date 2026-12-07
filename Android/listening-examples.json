@@ -24,29 +24,6 @@
     "model": "gpt-realtime-2.1",
     "audio_sha256": "f96710019616c41c2c445f57359263d271809d40b8cff749942430c38f409c41"
   },
-  "metal-example": {
-    "status": "reviewed",
-    "duration": 6.0,
-    "direction": "similar",
-    "brightness_delta_db": -0.2,
-    "tone": "The beginning and end sound about equally bright.",
-    "note_check": "No score selected. Note accuracy was not assessed.",
-    "spots": [],
-    "reference": "none",
-    "spacing": {
-      "time": 1.65,
-      "gap_ms": 445,
-      "typical_ms": 150
-    },
-    "tone_marker": null,
-    "listen_for": "Replay the marked space. Keep counting as the sound drops away, then listen for the next pick.",
-    "exercise": "Count out loud through the empty space to keep the beat steady.",
-    "focus": "count_space",
-    "repetitions": 4,
-    "review_version": 2,
-    "model": "gpt-realtime-2.1",
-    "audio_sha256": "88c544cda364d78b4ee6939ae462affaecfd3421082e39b95a8d34544e713850"
-  },
   "note-example": {
     "status": "reviewed",
     "duration": 9.51,

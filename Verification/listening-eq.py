@@ -30,6 +30,6 @@ with TemporaryDirectory() as tmp:
             changed = phrase+(10**(gain/20)-1)*high
             changed *= np.linalg.norm(phrase)/np.linalg.norm(changed)
             sf.write(target,np.r_[phrase,changed],rate)
-            mode = "listen-metal" if "metal" in file.stem else "listen-classical"
+            mode = "listen-classical"
             result, _ = evidence(target, mode)
             print(file.stem, expected, result.get("direction", result["status"]), result.get("brightness_delta_db"))

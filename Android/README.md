@@ -26,20 +26,20 @@ grade. Other instruments, quiet attacks and phone processing affect them.
 
 ## Record
 
-Tap **Record**, play, then **Stop & save**. Takes up to five minutes are saved
+Tap **Record**, play, then **Stop & save**. Use **Import audio** to review an existing phone recording, including AAC. Takes up to five minutes are saved
 as mono PCM WAV in the app's private storage. Listen at normal or 75% speed,
 seek, **Save to Files**, or **Share** through Android's chooser. Backgrounding
 stops and saves capture. An interrupted file is repaired when the app reopens.
 Takes are never automatically pruned. Export anything you want to keep after
 uninstalling.
 
-## Teaching twins and lesson notes
+## Classical teaching twin and lesson notes
 
-**Studio** opens with Jun Park for classical guitar or Rin Vale for metal. Tap **Record**, play at least two seconds, then **Stop & save**. Feedback appears automatically for the first 30 seconds. Tap a marked time to replay the passage. Change teachers to review the same take through the other teacher’s lens.
+Open **Studio** and record a passage with Jun Park. A connected studio reviews the opening 30 seconds. Tap a marked time to replay a pitch change, possible buzz or a change of pace. In Spanish Romance, the score supports a comparison in BPM. Without a score, the review reports the spacing between plucks.
 
-Jun connects attack timing and recorded dynamics to a phrasing or voicing exercise. Rin connects spacing and the decay between attacks to a picking or muting exercise. A longer gap can be a rest, an expressive choice, or a missed detection. Tone and fingering prompts are listening exercises. Quiet or unclear recordings get a specific retry exercise. Each teacher also has a playable example. Only the prepared Spanish Romance example and an explicitly requested studio reference comparison can report matched melody notes.
+Tap **Open drill** on an assignment, or **Practice** beside an observation. In single-note drills, tap a tile for the target sound and play it after calibration. The microphone checks the pitch and advances on a match. P–I–M–A, tremolo and pulse practice follow your detected plucks. The metronome is optional.
 
-Under **Lesson notes**, paste text or import a UTF-8 .txt or .md file, then tap **Save notes**. The limit is 16,000 characters and 64 KB per file. Keep separate notes for each teacher. For example, “Focus: palm muting in bars 3–4. Sixteenth notes at 100 BPM” selects a muting exercise and a 150 ms timing target. An “Exercise:” line preserves your own teacher’s assignment. **Clear** removes the selected teacher’s notes. Editing notes refreshes the exercise immediately on save. Each new review can share the exercise focus, lesson tempo and last practiced exercise with your studio. You can also include one written goal line for the studio’s local Qwen teacher. The full file stays on your device.
+Use **Lesson notes** to set a goal and tempo, or import a UTF-8 .txt or .md file (up to 16,000 characters and 64 KB). The full notes stay on this device. You can share one written cue with the local AI teacher.
 
 ## Tuner
 
@@ -51,7 +51,7 @@ a monophonic tuner, not chord recognition.
 
 ## Privacy and implementation
 
-All three examples have a prepared AI review. For new takes, the paired APK automatically reviews the first 30 seconds through the laptop’s configured AI teacher when you stop recording. On a public APK, tap **Use my Wi-Fi studio** to use your local Fretroom server. The API key stays on the server. For a studio-specific download, build with `--with-private-studio`. [Private studio setup](../ANDROID.md)
+Both classical examples have a prepared AI review. For new takes, the paired APK automatically reviews the first 30 seconds through the laptop’s configured AI teacher when you stop recording. On a public APK, tap **Use my Wi-Fi studio** to use your local Fretroom server. The API key stays on the server. For a studio-specific download, build with `--with-private-studio`. [Private studio setup](../ANDROID.md)
 
 The WebView loads bundled assets only. No remote JavaScript can access its
 native bridge. Audio uses a single worker, preventing example playback and

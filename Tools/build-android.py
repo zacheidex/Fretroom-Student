@@ -23,10 +23,9 @@ env=os.environ.copy();env["JAVA_HOME"]=str(JAVA);env["PATH"]=str(JAVA/"bin")+os.
 def run(*command):subprocess.run([str(x) for x in command],env=env,check=True)
 assets=BUILD/"assets";shutil.copytree(SRC/"assets",assets,dirs_exist_ok=True,ignore=shutil.ignore_patterns("private-room.json"))
 shutil.copy2(ROOT/"StudentRoom/review.js", assets/"review.js")
-for name in ["SteelStrings.wav","SpanishRomanceDemo.wav","MetalStudy.wav","RomanceNoteStudy.wav","AudioCredits.txt"]:shutil.copy2(ROOT/"GuitarTeacherTwin/AudioResources"/name,assets/name)
+for name in ["SteelStrings.wav","SpanishRomanceDemo.wav","RomanceNoteStudy.wav","AudioCredits.txt"]:shutil.copy2(ROOT/"GuitarTeacherTwin/AudioResources"/name,assets/name)
 portraits = {
     "jun":"TeacherPortrait.imageset/jun-studio.jpg",
-    "metal":"MetalPortrait.imageset/portrait.jpg",
 }
 (assets / "portraits").mkdir(exist_ok=True)
 for teacher, source in portraits.items():
@@ -37,7 +36,7 @@ audio_digest = hashlib.sha256((assets / "SpanishRomanceDemo.wav").read_bytes()).
 if audio_digest != example["audio_sha256"]:
     raise SystemExit("Rebuild the offline example with Tools/prepare-android-example.py")
 examples = json.loads((ROOT / "Android/student-examples.json").read_text())
-for key,file in [("romance-example","SpanishRomanceDemo.wav"),("metal-example","MetalStudy.wav"),("note-example","RomanceNoteStudy.wav")]:
+for key,file in [("romance-example","SpanishRomanceDemo.wav"),("note-example","RomanceNoteStudy.wav")]:
     if hashlib.sha256((assets/file).read_bytes()).hexdigest()!=examples[key]["audio_sha256"]:
         raise SystemExit("Regenerate the example measurements with node Tools/measure-studio-examples.cjs")
 listening = json.loads((ROOT/"Android/listening-examples.json").read_text())

@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict"),path=require("node:path"),fs=require("node:fs"),http=require("node:http");
 const {pathToFileURL}=require("node:url"),withChrome=require("./chrome-session.cjs");
 const root=path.join(__dirname,".."),html=path.join(root,"GuitarTeacherTwin/StudentRoom.html");
-const reply={model:"test-audio-model",status:"reviewed",reference:"romance",tone:"The notes ring evenly.",note_check:"The melody matches.",exercise:"Play the top line alone.",spots:[]};
+const reply={review_version:3,model:"test-audio-model",status:"reviewed",reference:"romance",tone:"The notes ring evenly.",note_check:"The melody matches.",exercise:"Play the top line alone.",spots:[]};
 (async()=>{
  const received=[];let failNext=true;
  const server=http.createServer((req,res)=>{

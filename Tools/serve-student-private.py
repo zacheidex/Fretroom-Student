@@ -132,7 +132,7 @@ class Demo(BaseHTTPRequestHandler):
                 mode = self.headers.get("X-Fretroom-Teachers")
                 if mode not in MODES:
                     raise ValueError("Choose a guitar studio.")
-                lesson = read_lesson(self.headers.get("X-Fretroom-Lesson"), "metal" if mode == "listen-metal" else "classical")
+                lesson = read_lesson(self.headers.get("X-Fretroom-Lesson"), "classical")
                 lesson_digest = hashlib.sha256(json.dumps(lesson, sort_keys=True).encode()).digest()
                 identity = (digest, mode, lesson_digest)
                 if identity not in listening_cache:

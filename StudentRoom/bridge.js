@@ -47,7 +47,7 @@
   stopPlayer();if(offset<0||session)return;
   const serial=playSerial;lastId=id;
   try {
-   const src=id==="romance-example"?bundled.romance:id==="metal-example"?bundled.metal:id==="note-example"?bundled.noteStudy:null;
+   const src=id==="romance-example"?bundled.romance:id==="note-example"?bundled.noteStudy:null;
    const take=src?null:await getTake(id);
    if(serial!==playSerial)return;
    const p=new Audio(src||(currentURL=URL.createObjectURL(take.blob)));player=p;
@@ -60,7 +60,7 @@
  }
  function sequence(s,guide){
   const ac=ctx(),beat=60/s.bpm, origin=ac.currentTime+.04,limit=guide?12:s.countIn+30;
-  const orders={alternate:[0,0,0,0],pima:[0,3,4,5],pami:[0,5,4,3],pimami:[0,3,4,5,4,3],tremolo:[0,5,5,5]};
+  const orders={pima:[0,3,4,5],pami:[0,5,4,3],pimami:[0,3,4,5,4,3],tremolo:[0,5,5,5]};
   const notes=orders[s.pattern],step=guide?beat/s.sub:beat;
   const tick=guide?null:ac.createBuffer(1,Math.round(.032*ac.sampleRate),ac.sampleRate);
   if(tick){const a=tick.getChannelData(0);for(let j=0;j<a.length;j++)a[j]=.22*Math.sin(Math.PI*j/(a.length-1))**2*Math.sin(2*Math.PI*3500*j/ac.sampleRate);}
@@ -103,8 +103,8 @@
  function ingest(s,pcm,rate){
   if(session!==s)return;
   if(!s.rate){
-   s.rate=rate;s.pulse=new RoomPulse(rate,s.mode==="practice"?s.countIn:0,s.click,s.pattern==="alternate");
-   if(s.mode==="tuner")s.tracker=new GuitarEar.Tracker(rate);
+   s.rate=rate;s.pulse=new RoomPulse(rate,s.mode==="practice"?s.countIn:0,s.click);
+   if(s.mode==="tuner"||s.pattern==="guided")s.tracker=new GuitarEar.Tracker(rate);
    if(s.click)sequence(s,false);
    emit("started",{mode:s.mode,countIn:s.countIn,metronome:s.click});
   }
@@ -117,18 +117,18 @@
     s.pulse.consume(use);for(const x of use){s.energy+=x*x;s.peak=Math.max(s.peak,Math.abs(x));}s.measured+=use.length;}
    emit("level",{seconds:sec,rms,peak});if(sec>=300)void finish();return;
   }
-  if(s.mode==="tuner"){
+  if(s.tracker){
    // Use a settled pitch in a recent window so a held string continues to update.
    const tracker=s.tracker;
 
    const ring=s.pitchRing??=new Float32Array(640*tracker.stride);
    for(const x of pcm){ring[s.pitchIndex%ring.length]=x;s.pitchIndex++;}
-   if(sec-s.sent>=.085){
+   if(sec-(s.pitchSent||0)>=.085){
     const decimated=Array.from({length:640},(_,i)=>ring[((s.pitchIndex-(640-i)*tracker.stride)%ring.length+ring.length)%ring.length]);
     const p=rms>.0015?tracker.estimate(decimated,0):null;
-    emit("pitch",{hz:p===null?0:GuitarEar.frequency(p),clarity:p===null?0:1,rms});s.sent=sec;
+    emit("pitch",{hz:p===null?0:GuitarEar.frequency(p),clarity:p===null?0:1,rms});s.pitchSent=sec;
    }
-   return;
+   if(s.mode==="tuner")return;
   }
   const n=s.pulse.hits.length;s.pulse.consume(pcm);
   const hits=s.pulse.hits,onset=hits.length>n;
@@ -143,7 +143,7 @@
  }
  async function start(mode,pattern="pima",bpm=60,click=false){
   if(session||finishing)return;stopPlayer();
-  const s={mode,pattern,bpm,click,sub:pattern==="pimami"?3:4,countIn:mode==="practice"?2+(click?120/bpm:0):0,
+  const s={mode,pattern,bpm,click,sub:pattern==="guided"?1:pattern==="pimami"?3:4,countIn:mode==="practice"?2+(click?120/bpm:0):0,
    token:++serial,chunks:[],energy:0,measured:0,peak:0,total:0,rate:0,sent:0,pitchIndex:0};session=s;
   try{
    const ac=ctx();await ac.resume();if(session!==s)return;
@@ -232,22 +232,12 @@
  window.roomImport=async file=>{
   if(session || !file)return;
   try{
-   if(file.size>75_000_000)throw Error("Choose an audio file smaller than 75 MB.");
    const ac=ctx();await ac.resume();
-   const buffer=await ac.decodeAudioData(await file.arrayBuffer());
-   if(buffer.duration<2 || buffer.duration>300)throw Error("Choose a recording between 2 seconds and 5 minutes.");
-   const mono=new Float32Array(buffer.length);
-   let strongest=0,maxEnergy=-1;
-   for(let ch=0;ch<buffer.numberOfChannels;ch++){
-    const channel=buffer.getChannelData(ch);let energy=0;
-    for(let i=0;i<channel.length;i+=8)energy+=channel[i]*channel[i];
-    if(energy>maxEnergy){maxEnergy=energy;strongest=ch;}
-   }
-   mono.set(buffer.getChannelData(strongest));
-   const rate=buffer.sampleRate, opening=mono.subarray(0,rate*30),pulse=new RoomPulse(rate,0);
+   const {pcm:mono,rate}=await decodeGuitarFile(file,ac);
+   const opening=mono.subarray(0,rate*30),pulse=new RoomPulse(rate,0);
    pulse.consume(opening);
    let energy=0,peak=0;for(const x of opening){energy+=x*x;peak=Math.max(peak,Math.abs(x));}
-   const t={id:"import-"+Date.now()+"-"+(++serial),created:Date.now(),duration:buffer.duration,
+   const t={id:"import-"+Date.now()+"-"+(++serial),created:Date.now(),duration:mono.length/rate,
     blob:wav([mono],rate),rate,novelty:pulse.novelty,tonalFraction:pulse.tonalFraction,hits:pulse.hits,peak,rms:Math.sqrt(energy/opening.length)};
    let persisted=true;try{await store("put",t);}catch{sessionTakes.set(t.id,t);persisted=false;}
    await takes(t.id);

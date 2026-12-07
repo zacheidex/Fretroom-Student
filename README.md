@@ -2,21 +2,21 @@
 
 **English** · [简体中文](#fretroom-吉他数字分身教师)
 
-Fretroom is a guitar practice room with a classical teacher and a metal teacher. Record a passage, replay a marked moment, and get an exercise that uses your lesson notes. The student studio works offline on Android and in the portable practice room. The Apple course library also supports assignments prepared by a teacher.
+Fretroom is a classical guitar practice room with a simulated teacher. Record a passage, replay a marked moment, and get an exercise that uses your lesson notes. The student studio works offline on Android and in the portable practice room. The Apple course library also supports assignments prepared by a teacher.
 
 <img src="Design/student-studio.png" width="240" alt="Fretroom student studio with the classical teacher, lesson notes and recording controls">
 
 A connected studio automatically reviews the first 30 seconds of each new take. A local Qwen teacher can run on the studio GPU, or the studio can send the audio to GPT-Realtime-2.1. The classical teacher checks the Spanish Romance opening by default. A matched pitch discrepancy gets a measure, beat and replay button. The teacher gives one practice instruction. All three examples include a saved AI review for offline use. [Listening tests and model comparison](Verification/LISTENING.md)
 
-**Digital teaching twins.** Jun Park teaches classical guitar through melody, balance and short transitions. Rin Vale teaches metal through picking, muting and rhythmic re-entry. Open **Lesson notes**, pick a focus or import a teacher’s notes, and save. Qwen uses the recording and lesson context to choose an exercise and decide whether to isolate it or try it in the piece. **Mark practiced** remembers the last assignment separately for each twin. The ten exercises include a two-string barre, relaxed finger reach, P–I–M–A and palm muting. A written cue is optional and goes only to the studio’s local teacher.
+**Classical teaching twin.** Jun Park coaches melody, tone and pulse. Under **Lesson notes**, select a focus or import notes from a lesson. Jun can assign nine interactive drills, including barre, relaxed reach, P–I–M–A, ringing notes and steady pulse. The practice room listens to plucks, checks single-note targets in isolation and offers a metronome. A written lesson cue is optional and goes only to the studio’s local teacher.
 
 ## Student demo
 
 The release includes the signed Android APK and the iOS Xcode project. [Download the apps](https://github.com/zacheidex/Fretroom-Student/releases/latest).
 
-- **Android.** Open **Studio** and choose **Classical** or **Metal**. Record a take for an automatic review of its opening, or try each teacher’s example. In **Lesson notes**, paste text or import a UTF-8 .txt or .md file and tap **Save notes**. A focus, bar range, tempo, or explicit “Exercise:” can change the plan. [Android instructions](Android/README.md)
+- **Android.** Open **Studio**. Record a take for an automatic review of its opening, or try the Spanish Romance examples. In **Lesson notes**, paste text or import a UTF-8 .txt or .md file and tap **Save notes**. A focus, bar range, tempo, or explicit “Exercise:” can change the plan. [Android instructions](Android/README.md)
 - **iPhone and iPad.** Build on a Mac with Xcode and select **Guitar practice room** in the Student workspace. Installing on an iPhone requires Apple signing. [iOS instructions](StudentRoom/IOS-README.txt)
-- **Laptop or projector.** Download the self-contained practice room, then open the file in a modern browser. It includes both teachers and the three example recordings. [Download the student room](https://raw.githubusercontent.com/zacheidex/Fretroom-Student/main/GuitarTeacherTwin/StudentRoom.html)
+- **Laptop or projector.** Download the self-contained practice room, then open the file in a modern browser. It includes the classical teacher and two example recordings. [Download the student room](https://raw.githubusercontent.com/zacheidex/Fretroom-Student/main/GuitarTeacherTwin/StudentRoom.html)
 
 This student edition builds on Taozhi Chen’s GuitarTeacherTwin project. [Recording benchmark and verification](Verification/STUDENT-STUDIO.md)
 
@@ -87,7 +87,7 @@ Fretroom 把真人老师的一段吉他示范变成可批改的作业。老师�
 
 ## 打开应用
 
-Android 应用（无需 Apple 设备）：见 [APK 安装与构建说明](Android/README.md)。包含离线 PIMA 琶音、轮指、调音器、歌曲录音与回放。可以选择古典或金属吉他教师，导入课程笔记并在本机获取录音反馈及练习建议。
+Android 应用（无需 Apple 设备）：见 [APK 安装与构建说明](Android/README.md)。包含离线 PIMA 琶音、轮指、调音器、歌曲录音与回放。可以跟随古典吉他数字教师练习，导入课程笔记并在本机获取录音反馈及练习建议。
 
 | 设备 | 当前提供的版本 |
 | --- | --- |

@@ -36,6 +36,6 @@ The offline browser check covers phone and projector layouts, recording, real au
 
 ## Portrait
 
-Jun’s card uses Taozhi’s original studio artwork. The [metal teacher portrait](../GuitarTeacherTwin/Assets.xcassets/MetalPortrait.imageset/portrait.jpg) was made with the built-in ImageGen tool using this prompt.
+Jun’s card uses Taozhi’s original studio artwork. The [metal teacher portrait](https://github.com/zacheidex/Fretroom-Student/blob/v0.10.0/GuitarTeacherTwin/Assets.xcassets/MetalPortrait.imageset/portrait.jpg) was made with the built-in ImageGen tool using this prompt.
 
 > An editorial photograph for a guitar teacher card. A fictional woman in her 30s with short dark hair in a charcoal shirt, seated in a warm dim rehearsal studio playing a dark solid-body metal electric guitar with a pick. Guitar and teacher occupy the right half, left half naturally shadowed with subtle amp grille texture for white interface text. Horizontal landscape, believable hands mid-riff, warm film grain, muted amber and charcoal, no lettering or logos.

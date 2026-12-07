@@ -7,24 +7,24 @@ function fromWav(file){
  assert.equal(b.readUInt16LE(22),1);assert.equal(b.readUInt16LE(34),16);
  return {rate,pcm:Float32Array.from({length:len},(_,i)=>b.readInt16LE(d+i*2)/32768)};
 }
-function analyze({pcm,rate},metal=false){
- const pulse=new Pulse(rate,0,false,metal);pulse.consume(pcm);
+function analyze({pcm,rate}){
+ const pulse=new Pulse(rate,0);pulse.consume(pcm);
  return {duration:pcm.length/rate,rms:Math.sqrt(pcm.reduce((a,v)=>a+v*v,0)/pcm.length),hits:pulse.hits,novelty:pulse.novelty,tonalFraction:pulse.tonalFraction,
   levels:Studio.levels(pcm,rate),clipFraction:pcm.filter(x=>Math.abs(x)>=.995).length/pcm.length};
 }
-const metal=fromWav(path.join(root,"GuitarTeacherTwin/AudioResources/MetalStudy.wav"));
-const take=analyze(metal),stats=Studio.timing(take);
-assert.equal(stats.hits,28);assert.ok(Math.abs(stats.mid-150)<10);assert.ok(Math.abs(stats.marker.gap-450)<10);assert.equal(analyze(metal,true).hits.length,28);
-const assigned=Studio.review("metal",stats,"Goal: play through bar 8\nExercise: switch between two and three pick strokes\n100 BPM sixteenths");
-assert.match(assigned.plan[0][1],/switch between two and three/);assert.match(assigned.rows.flat().join(" "),/150 ms/);
+const sample=fromWav(path.join(root,"GuitarTeacherTwin/AudioResources/SpanishRomanceDemo.wav"));
+const stats=Studio.timing(analyze(sample));
+assert.ok(stats.hits>40 && stats.mid>100 && stats.mid<300);
+const assigned=Studio.review("classical",stats,"Goal: PIMA at 100 BPM. Sixteenth notes.");
+assert.match(assigned.rows.flat().join(" "),/150 ms/);
 const fixtures=path.join(root,"Build/PulseValidation");
 if(fs.existsSync(path.join(fixtures,"pulsed-noise.wav"))){
  const noise=fromWav(path.join(fixtures,"pulsed-noise.wav"));
- assert.equal(Studio.timing(analyze(noise)).hits,0);assert.equal(analyze(noise,true).hits.length,0);
+ assert.equal(Studio.timing(analyze(noise)).hits,0);
  const silent=analyze(fromWav(path.join(fixtures,"silence.wav")));
  assert.equal(Studio.review("classical",Studio.timing(silent),"tremolo").title,"Too quiet to review");
 }
-console.log("Known metal attacks and rests, live alternate picking, lesson assignment and tempo passed.");
+console.log("Recorded classical plucks, quiet control and lesson tempo passed.");
 // Optional IDMT-SMT-GUITAR dataset4 WAV/CSV pairs. Pair detections and labels once, within 50 ms.
 if(process.argv[2]){
  const dir=process.argv[2];let paired=0,allHits=0,allLabels=0;

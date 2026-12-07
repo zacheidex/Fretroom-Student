@@ -7,9 +7,7 @@ const RoomMedian = values => {
 window.GuitarStudio = (() => {
  const teachers = {
   classical:{name:"Jun Park", subject:"Classical guitar", focus:"Melody, balance & phrasing", portrait:"jun",
-   sample:"romance-example", title:"Spanish Romance", duration:24},
-  metal:{name:"Rin Vale", subject:"Metal guitar", focus:"Picking, articulation & time", portrait:"metal",
-   sample:"metal-example", title:"Sixteenth-note riff", duration:6}
+   sample:"romance-example", title:"Spanish Romance", duration:24}
  };
  // Technique cues represent assignments. They are never presented as audio diagnoses.
  const drills = {
@@ -19,13 +17,6 @@ window.GuitarStudio = (() => {
    [/shift|position|slur|legato|hammer|pull.off/i,"Connect the change","Play just the two notes across the change. Let the first ring until the second speaks."],
    [/arpeggio|p[– -]?i[– -]?m[– -]?a|right.hand|fingerpick/i,"Even out the arpeggio","Hold one chord and cycle P–I–M–A. Accent a different finger each time, then remove the accents."],
    [/rubato|phrasing|breath|cadence/i,"Shape the phrase ending","Play the phrase twice. Keep one pulse steady, then choose exactly where to lengthen a note."]
-  ],
-  metal:[
-   [/palm.?mut|chug/i,"Control the mute","Play four short low-string chugs followed by four open attacks. Keep the pick motion and pulse the same."],
-   [/gallop|triplet/i,"Group the gallop","Alternate one long and two short attacks on a muted string. Rest for one beat between groups."],
-   [/cross|string.skip|outside|inside/i,"Isolate the string change","Loop the last two picks before the string change and the first two after it. Reverse the starting stroke."],
-   [/down.?pick/i,"Repeat the downstroke","Play four downstrokes, rest for a beat, then repeat. Keep the relaxed motion identical on every restart."],
-   [/alternate|picking|sixteenth|16th|speed/i,"Even out alternate picking","Play four down-up pairs on one string. Accent only the first attack, then move the pattern to two strings."]
   ]
  };
  for(const key of ["barre","reach"]){
@@ -108,16 +99,16 @@ window.GuitarStudio = (() => {
    marker:long?{time:long.s,gap:Math.round(long.gap*1000)}:null,quiet:take.rms<.0006,clipped:take.clipFraction>=.005};
  }
  function review(style, m, raw, reference) {
-  const metal=style==="metal", ctx=context(style,raw);
-  const rows=[], plan=[];
+  const ctx=context(style,raw);
+  const rows=[];
   const studioGap=reference?.moments?.find(p=>p.gap_ms>0 && Number.isFinite(p.time));
   let title, observation, marker=studioGap?{time:studioGap.time,gap:studioGap.gap_ms}:m.marker;
   if(m.quiet){
    title="Too quiet to review"; observation="The opening has too little signal to assess attacks. Play the clip back and check whether the guitar is audible.";
-   plan.push(["Set the input level","Place the phone about a forearm’s length from the guitar or amp. Play four clear notes and record again."]);
+
   }else if(!m.mid){
    title="Attacks were hard to separate"; observation=`Detected ${m.hits} distinct attacks in ${m.duration.toFixed(1)} seconds. Sustained chords, distortion or room sound can obscure pick attacks.`;
-   plan.push(["Make a comparison take",metal?"Record one bar on a single muted string, then repeat with your usual gain. Compare which attacks you can hear.":"Record one bar of melody alone, then add the accompaniment. Listen for the space between attacks."]);
+
   }else{
    title=marker?"Listen to the longer space":"Listen to the attack spacing";
    observation=marker?`At ${marker.time.toFixed(1)} s, the space between attacks was ${marker.gap} ms. Typical spacing was ${studioGap?(reference.timing?.typical_gap_ms||m.mid):m.mid} ms.`:
@@ -129,29 +120,19 @@ window.GuitarStudio = (() => {
    rows.push(["Lesson tempo",`Your notes call for ${ctx.subdivision} attacks per beat at ${ctx.tempo} BPM (${target} ms apart). This take’s typical spacing was ${m.mid} ms.`]);
   }
   if(!m.quiet&&!m.clipped){
-   if(!metal && m.dynamics!==null)rows.push(["Dynamics",`The middle 80% of measured attack levels span about ${m.dynamics} dB. Replay the phrase and listen for the notes you wanted to bring forward.`]);
-   if(metal && m.decay!==null)rows.push(["Note endings",m.decay>0?`The level near the end of a note was typically ${m.decay} dB below the attack. Listen for which notes ring into the next pick.`:"The sound typically held its level into the next attack. Listen to how adjacent notes overlap."]);
+   if(m.dynamics!==null)rows.push(["Dynamics",`The middle 80% of measured attack levels span about ${m.dynamics} dB. Replay the phrase and listen for the notes you wanted to bring forward.`]);
   }
   if(m.clipped){rows.push(["Recording level","Repeated peaks reached the digital limit. Back the phone away and retake before judging tone."]);}
   if(reference?.melody?.status==="recognized")rows.push(["Melody",`${reference.melody.matched_notes} of ${reference.melody.reference_notes} reference notes matched the Spanish Romance opening.`]);
   if(!m.quiet){
-   rows.push([metal?"Articulation":"Phrasing",metal?(marker?"Replay the gap. Does the mute end together with the picked rhythm, or was this a written rest?":"Listen for a clean end to each chug. Compare the muted attacks with the notes you let ring."):
-    (marker?"Replay the gap and sing through it. Decide whether it gives the phrase the breath you intended.":"Sing the top line over playback. Can you still hear it when the bass enters?")]);
-   const fallback=marker?(metal?["Isolate the rest","Loop the two attacks either side of the marked space. Count through the rest, mute, and re-enter on the same subdivision."]:["Shape the transition","Play from the note before the marked space into the next two notes. Try an even pulse, then choose how much time the phrase needs."]):metal?["Lock the riff to the pulse","Loop four attacks on the low string, accent the first, then repeat across the string change."]:
-    ["Connect the phrase","Play the melody alone, then add the bass. Keep the length of the melody notes the same on both passes."];
-   const [name,drill]=ctx.assigned?["Your assigned exercise",ctx.assigned]:ctx.drill?ctx.drill.slice(1):fallback;
-   let instruction=drill;
-   if(ctx.passage)instruction+=` Use ${ctx.passage}.`;
-   if(ctx.tempo)instruction+=` Set the metronome to ${ctx.tempo} BPM.`;
-   if(ctx.cue&&!ctx.drill&&!ctx.assigned)instruction+=` Use your lesson cue: “${ctx.cue}”.`;
-   plan.push([name,instruction],["Record a second pass",marker?`Repeat the same passage and listen around ${marker.time.toFixed(1)} s in the first take. Decide which version better fits the phrase.`:"Play the same passage twice at the same tempo. Listen back for the detail you practiced."]);
+   rows.push(["Phrasing",marker?"Replay the gap and sing through it. Does it give the phrase the breath you intended?":"Sing the top line over playback. Can you hear it when the bass enters?"]);
   }
   const spot=reference?.melody?.check_spots?.[0];
-  if(!metal && !m.quiet && spot){
+  if(!m.quiet && spot){
    title="Replay the melody transition";marker={time:spot.time};
    observation=`At ${spot.time.toFixed(1)} s, the pitch model estimated ${spot.detected} where the opening suggests ${spot.expected}. Listen to the melody above the accompaniment.`;
   }
-  return {title,observation,marker,rows,plan,cue:ctx.cue};
+  return {title,observation,marker,rows,cue:ctx.cue};
  }
  return {teachers,review,timing,levels,pluckTimes,context};
 })();

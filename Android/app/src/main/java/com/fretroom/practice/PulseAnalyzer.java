@@ -32,17 +32,14 @@ public final class PulseAnalyzer {
         this(sampleRate, bpm, subdivision, ignoreUntil, false, listener);
     }
     public PulseAnalyzer(int sampleRate,int bpm,int subdivision,double ignoreUntil,boolean clickFiltered,Listener listener) {
-        this(sampleRate,bpm,subdivision,ignoreUntil,clickFiltered,false,listener);
-    }
-    public PulseAnalyzer(int sampleRate,int bpm,int subdivision,double ignoreUntil,boolean clickFiltered,boolean metal,Listener listener) {
         // Notching the click also reduces the flatness of broadband room noise.
         // Use a stricter tonality check for this filtered input.
         logFrames=ignoreUntil==0 ? new double[3][WINDOW/2+1] : null;
-        flatnessLimit = clickFiltered ? .001 : metal ? .30 : .025;
+        flatnessLimit = clickFiltered ? .001 : .025;
         // Frequency compression otherwise magnifies faint residual click echoes
         // during the sustain of a guitar note.
         spectralFloor = clickFiltered ? WINDOW * .00015 : 0;
-        confirmationWindow = clickFiltered ? .032 : metal ? .070 : 0;
+        confirmationWindow = clickFiltered ? .032 : 0;
         stride=Math.max(1,Math.round(sampleRate/16000f));rate=sampleRate/(double)stride;
         this.subdivision=subdivision;targetGap=60.0/bpm/subdivision;this.listener=listener;
         calibrationEnd = clickFiltered ? TremoloMetronome.CALIBRATION_SECONDS : ignoreUntil;

@@ -1,10 +1,10 @@
 // Spectral-flux onset detection for the student room. Work on the sample clock
 // so rendering delays never add, remove, or move measured attacks.
 class RoomPulse {
- constructor(rate, start, click=false, metal=false) {
+ constructor(rate, start, click=false) {
   this.stride=Math.max(1,Math.round(rate/16000));
   this.rate=rate/this.stride;
-  this.start=start; this.click=click; this.metal=metal;this.activeFrames=0;this.tonalFrames=0;
+  this.start=start; this.click=click; this.activeFrames=0;this.tonalFrames=0;
   this.window=new Float64Array(1024);
   this.hann=this.window.map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/1023));
   // Offline reviews can use neighboring frames. The live detector remains causal.
@@ -76,7 +76,7 @@ class RoomPulse {
   const prior=this.prior, last=this.hits.at(-1)??-100, loud=prior.level>Math.max(.0008,this.noise*2.4);
   if(prior.flux>this.before && prior.flux>=flux && prior.flux>prior.threshold && loud &&
      prior.time>=this.start-(this.click?n/(2*this.rate):0) && prior.time-last>.075)this.candidate=prior.time;
-  if(prior.time-this.candidate<=(this.click ? .032 : this.metal ? .070 : 0) && loud && prior.flatness<(this.click?.001:this.metal?.30:.025)){
+  if(prior.time-this.candidate<=(this.click ? .032 : 0) && loud && prior.flatness<(this.click?.001:.025)){
    this.hits.push(this.candidate);this.candidate=-Infinity;
   }
   const mid=RoomMedian(this.history),mad=RoomMedian(this.history.map(x=>Math.abs(x-mid)));

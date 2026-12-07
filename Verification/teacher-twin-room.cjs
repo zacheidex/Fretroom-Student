@@ -15,11 +15,10 @@ withChrome(async({call,js,until,upload,errors})=>{
   await until('planTitle.textContent.includes("arpeggios") && requestListening.hidden');
   assert.match(await js('listeningDetails.innerText'),/G♯4.*G4/);
   await js('launchPlan.click()');assert.deepEqual(await js('[pattern.value,tempo.value]'),["pima","60"]);
-  await js('document.querySelector("[data-tab=record]").click();document.querySelector("[data-style=metal]").click()');
-  assert.equal(await js('lastLesson.hidden && lessonNotes.value===""'),true);
-  await js('document.querySelector("[data-style=classical]").click()');
+  await js('document.querySelector("[data-tab=record]").click()');
+  assert.equal(await js('document.querySelector("[data-style=metal]")'),null);
   await call("Page.reload");await until('document.getElementById("planTitle")?.textContent.includes("arpeggios")');
   assert.match(await js('lastLesson.textContent'),/Two-string barre/);
   assert.deepEqual(errors,[]);
-  console.log("Same take, two lesson plans, pitch evidence, drill tempo, teacher isolation and saved practice history passed.");
+  console.log("Same take, two lesson plans, pitch evidence, drill tempo, classical workspace and saved practice history passed.");
 }).catch(error=>{console.error(error.message);process.exitCode=1;});

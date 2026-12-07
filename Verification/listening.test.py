@@ -54,7 +54,7 @@ class ListeningTests(unittest.TestCase):
             sf.write(self.wav,y,24000)
             reply=json.dumps({"focus":label,"tone_focus":"uncertain","repetitions":3,"instruction":"Record the phrase again closer to the phone."})
             with patch("listening_coach.update_allowance"), patch("listening_coach.request_coach",return_value=reply) as request:
-                result=listen(self.wav,"listen-metal","unused")
+                result=listen(self.wav,"listen-classical","unused")
             self.assertEqual(result["status"],"insufficient")
             self.assertEqual(result["model"],"gpt-realtime-2.1")
             request.assert_called_once()
@@ -66,16 +66,16 @@ class ListeningTests(unittest.TestCase):
                                    instruction="Move closer to the phone and repeat the phrase."))
         with patch.dict(os.environ, {"FRETROOM_LOCAL_COACH":"qwen3:14b"}), patch("listening_coach.update_allowance") as charge, patch("listening_coach.request_coach",return_value=prediction) as cloud:
             with patch("listening_coach.request_local",return_value=prediction):
-                result=listen(self.wav,"listen-metal",None)
+                result=listen(self.wav,"listen-classical",None)
                 self.assertEqual((result["model"],result["model_input"]),("qwen3:14b","measured-audio"))
                 charge.assert_not_called()
                 cloud.assert_not_called()
             for failure in ("{}", StudioUnavailable("unavailable")):
                 with patch("listening_coach.request_local",return_value=failure,side_effect=failure if isinstance(failure,Exception) else None):
-                    result=listen(self.wav,"listen-metal","unused")
+                    result=listen(self.wav,"listen-classical","unused")
                     self.assertEqual((result["model"],result["model_input"]),("gpt-realtime-2.1","audio"))
                     with self.assertRaises(StudioUnavailable):
-                        listen(self.wav,"listen-metal",None)
+                        listen(self.wav,"listen-classical",None)
             self.assertEqual(cloud.call_count,2)
             self.assertEqual(charge.call_count,2)
 
@@ -85,10 +85,10 @@ class ListeningTests(unittest.TestCase):
         responses = [json.dumps(dict(focus=focus, repetitions=3, instruction="Compare two passes of the phrase."))
                      for focus in ("match_colour","even_edge")]
         with patch("listening_coach.request_local",side_effect=responses):
-            review=json.loads(local_exercise("local", facts, "metal", ["match_colour"]))
+            review=json.loads(local_exercise("local", facts, "classical", ["match_colour"]))
             self.assertEqual(review["tone_focus"],"brightness")
             facts["scratch"]={"time":3.1}
-            review=json.loads(local_exercise("local", facts, "metal", ["even_edge"]))
+            review=json.loads(local_exercise("local", facts, "classical", ["even_edge"]))
             self.assertEqual(review["tone_focus"],"scratch")
 
     def test_lesson_fields_and_cloud_fallback(self):

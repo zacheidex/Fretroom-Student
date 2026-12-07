@@ -11,7 +11,10 @@ public final class PitchAnalyzer {
     private final double[] ring=new double[2048], window=new double[2048], difference;
     private int position,total,hop,decimationCount;
     private double decimationSum;
-    public PitchAnalyzer(int sampleRate,Listener listener){
+    private final int upperHz;
+    public PitchAnalyzer(int sampleRate,Listener listener){this(sampleRate,440,listener);}
+    public PitchAnalyzer(int sampleRate,int upperHz,Listener listener){
+        this.upperHz=upperHz;
         this.listener=listener;stride=Math.max(1,Math.round(sampleRate/12000f));rate=sampleRate/(double)stride;
         difference=new double[(int)(rate/60)+2];
     }
@@ -31,7 +34,7 @@ public final class PitchAnalyzer {
         double rms=Math.sqrt(energy/window.length);
         if(rms<.0015){listener.update(0,0,rms);return;}
         Arrays.fill(difference,0);double sum=0;
-        int min=(int)(rate/440),max=difference.length-2;
+        int min=(int)(rate/upperHz),max=difference.length-2;
         for(int tau=1;tau<=max;tau++){
             double d=0;for(int i=0;i<1024;i++){double delta=window[i]-window[i+tau];d+=delta*delta;}
             sum+=d;difference[tau]=sum>1e-12?d*tau/sum:1;

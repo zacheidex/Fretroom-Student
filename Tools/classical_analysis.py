@@ -45,6 +45,41 @@ def melody_events(path):
                    if strength >= .45 and end-start >= .17], key=lambda event: event["time"])
 
 
+def performance_beats(events, shift, anchor, beat):
+    """Follow exact melody pitches with a moving beat for measuring tempo changes.
+
+    Score slips and substitutions can interrupt a run. They never become new pitch flags.
+    """
+    paths = [(0., anchor, beat, [(0,anchor)])]
+    for index, target in enumerate(ROMANCE[1:]+shift,1):
+        best = {}
+        for cost, last, pulse, pairs in paths:
+            missed = index-pairs[-1][0]
+            if missed<=3:
+                best_key = (last, round(pulse,2))
+                proposal = (cost+1.35,last,pulse,pairs)
+                if best_key not in best or best[best_key][0]>proposal[0]:
+                    best[best_key] = proposal
+            for event in events:
+                dt = (event["time"]-last)/missed
+                if dt > pulse*1.65:
+                    break
+                if dt < pulse*.55 or event["midi"]!=target:
+                    continue
+                time = event["time"]
+                penalty = 2*abs(np.log(dt/pulse)) + .2*(1-event["strength"])
+                paced = .55*pulse+.45*dt
+                key = (time,round(paced,2))
+                proposal = (cost+penalty,time,paced,pairs+[(index,time)])
+                if key not in best or best[key][0]>proposal[0]:
+                    best[key] = proposal
+        if not best:
+            break
+        paths = sorted(best.values(),key=lambda p:p[0])[:24]
+    pairs=min(paths,key=lambda p:p[0])[3]
+    return [{"beat":i,"time":round(t,3)} for i,t in pairs]
+
+
 def match_opening(events, bpm, duration):
     """Conservative alignment with key/tempo search; extra accompaniment is not penalized as mistakes."""
     if len(events) < 8 or bpm is None:
@@ -110,7 +145,8 @@ def match_opening(events, bpm, duration):
         spots.append({"time":round(event["time"],2),"measure":1+index//3,"beat":1+index%3,
                       "previous":note_name(int(ROMANCE[index-1])+shift),"expected":note_name(target),
                       "detected":note_name(event["midi"]),"label":"Possible note to check"})
-    return {"status":"recognized","transposition_semitones":shift,"matched_notes":len(matched),
+    pulse_notes = performance_beats(events,shift,matched[0]["time"],beat) if 0 in matched else []
+    return {"status":"recognized","pulse_notes":pulse_notes,"transposition_semitones":shift,"matched_notes":len(matched),
             "reference_notes":count,"estimated_bpm":round(tempo),"check_spots":spots[:3],
             "notes":[{"time":round(event["time"],2),"name":note_name(event["midi"]),
                       "matches_reference":event["midi"]==int(ROMANCE[index])+shift} for index,event in pairs]}

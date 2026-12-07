@@ -31,7 +31,7 @@ results['example_is_playback_only']=True
 click('start');c.until('nativeEvents.some(e=>e.type==="frame"&&e.seconds>5)',15)
 assert value('plucks')=='0';assert c.js('document.getElementById("hear").disabled');shot('app-live-silent.png');click('stop');c.until('!document.getElementById("start").disabled',10)
 results['silent_microphone_zero_plucks']=True
-assert c.js('document.getElementById("metronomeRow").hidden')
+assert not c.js('document.getElementById("metronomeRow").hidden')
 c.js('const pattern=document.getElementById("pattern");pattern.value="tremolo";pattern.dispatchEvent(new Event("change"))')
 assert not c.js('document.getElementById("metronomeRow").hidden')
 if not c.js('document.getElementById("metronome").checked'):click('metronome')
@@ -84,40 +84,33 @@ assert not c.js('document.getElementById("start").disabled');results['takes_surv
 tab('record')
 def select_take(take):
  c.js(f'document.getElementById("takes").value={json.dumps(take)};document.getElementById("takes").dispatchEvent(new Event("change"))')
- c.until('!document.getElementById("feedback").hidden',12)
+ c.until(f'takes.value==={json.dumps(take)} && !feedback.hidden && !localDetails.hidden',12)
 select_take(id)
-assert 'Too quiet' in value('finding') and 'Set the input' in value('exercisePlan')
+assert 'Too quiet' in value('finding') and c.js('openDrill.hidden')
 results['automatic_quiet_review_after_restart']=True
-def select_style(style):c.js(f'document.querySelector("[data-style={style}]").click()')
-select_style('classical');click('tryExample');assert 'Measure 2, beat 3' in value('listeningDetails');c.js('takes.value="romance-example";takes.dispatchEvent(new Event("change"))')
+click('tryExample');assert 'Measure 2, beat 3' in value('listeningDetails');c.js('takes.value="romance-example";takes.dispatchEvent(new Event("change"))')
 assert '39 of 40' in value('categories') and value('teacherName')=='Jun Park'
 click('replayMoment');c.until('Number(document.getElementById("seek").value)>10',8);click('play')
-select_style('metal')
-assert value('teacherName')=='Rin Vale' and '28 attacks' in value('categories') and 'ms typical spacing' in value('categories')
-click('replayMoment');c.until('Number(document.getElementById("seek").value)>1',8);click('play')
-results['two_styles_and_bundled_audio_replay']=True
+assert not c.js('document.querySelector("[data-style=metal]")')
+results['classical_examples_replay']=True
 # Seed the sandbox with the WAV bytes of a real and a synthesized performance.
 # These are opened via the normal saved-take path, separate from the prepared examples.
-for index,(style,wav,expected) in enumerate([('classical','SpanishRomanceDemo.wav','Dynamics'),('metal','MetalStudy.wav','Note endings')]):
+for index,(style,wav,expected) in enumerate([('classical','SpanishRomanceDemo.wav','Dynamics'),('classical','RomanceNoteStudy.wav','Dynamics')]):
  take=f'take-{int(time.time()*1000)}-{index:08x}.wav'
- select_style(style)
  with (ROOT/'GuitarTeacherTwin/AudioResources'/wav).open('rb') as audio:
   subprocess.run(ADB+['shell','-T','run-as',PACKAGE,'sh','-c',f"'cat > files/recordings/{take}'"],stdin=audio,check=True)
  c.js('FretroomNative.takes()');c.until(f'[...document.getElementById("takes").options].some(o=>o.value==={json.dumps(take)})',10)
  select_take(take);assert expected in value('categories'),value('categories')
  assert '39 of 40' not in value('categories')
- if style=='metal':assert '28 attacks' in value('categories') and 'ms' in value('sharedObservation')
 results['real_recordings_measured_without_network']=True
-c.js('document.getElementById("contextEditor").open=true;document.getElementById("lessonNotes").value="Focus: palm muting in bars 3–4 at 100 BPM. Sixteenth notes."')
-click('saveNotes');assert 'Control the mute' in value('exercisePlan') and '100 BPM' in value('categories')
-select_style('classical')
-assert 'Control the mute' not in value('exercisePlan')
-select_style('metal');click('openDrill');assert c.js('document.getElementById("pattern").value==="alternate" && document.getElementById("tempo").value==="100"')
+c.js('document.getElementById("contextEditor").open=true;document.getElementById("lessonNotes").value="Focus: PIMA in bars 3–4 at 100 BPM. Sixteenth notes."')
+click('saveNotes');assert 'arpeggios' in value('openDrill') and '100 BPM' in value('categories')
+click('openDrill');assert c.js('pattern.value==="pima" && tempo.value==="100"')
 click('hear');c.until('!document.getElementById("exampleStatus").hidden',8);click('stopExample')
 adb('shell','am','force-stop',PACKAGE);adb('shell','am','start','-n',PACKAGE+'/com.fretroom.practice.MainActivity');time.sleep(.7);c=connect()
-assert value('teacherName')=='Rin Vale';assert 'palm muting' in c.js('document.getElementById("lessonNotes").value')
-click('tryExample');assert 'bars 3–4' in value('exercisePlan')
-click('clearNotes');assert not c.js('FretroomNative.readNotes("metal")')
-results['persistent_style_specific_context_and_drill']=True
+assert value('teacherName')=='Jun Park';assert 'PIMA' in c.js('document.getElementById("lessonNotes").value')
+click('tryExample');assert 'PIMA' in c.js('lessonNotes.value')
+click('clearNotes');assert not c.js('FretroomNative.readNotes("classical")')
+results['persistent_context_and_drill']=True
 results['physical_microphone_tested']=False
 (OUT/'android-app-results.json').write_text(json.dumps(results,indent=2)+'\n');print(json.dumps(results,indent=2),flush=True)

@@ -17,12 +17,11 @@ import soundfile as sf
 
 MODEL = "gpt-realtime-2.1"
 RESERVATION_USD = .045
-MODES = {"listen-classical", "listen-classical-romance", "listen-metal"}
+MODES = {"listen-classical", "listen-classical-romance"}
 BUILD = Path(__file__).resolve().parents[1] / "Build"
 LIBRARY = json.loads((BUILD.parent / "StudentRoom" / "teacher-library.json").read_text())
 TEACHER_VOICE = {
     "classical": "You are Jun Park, the simulated classical guitar teacher. Teach by singing a phrase, isolating a change, and putting it back into the music. Listen for melody over bass and continuity between plucks.",
-    "metal": "You are Rin Vale, the simulated metal guitar teacher. Teach by looping a short riff, counting the re-entry, and contrasting ringing with muted notes. Listen for pick attack and pulse.",
 }
 TONE = {
     "brighter": "The notes sound brighter in the second half.",
@@ -34,9 +33,10 @@ TONE = {
 # The audio model chooses only from playable interventions. It cannot turn a missed
 # detector event or a whole-phrase transposition into a new pitch accusation.
 DRILLS = {
-    "count_space": (
-        "Replay the marked space. Keep counting as the sound drops away, then listen for the next pick.",
-        "Loop the group on each side of the space {reps} times. Count through the gap out loud. On playback, check whether the returning attack lands on the subdivision you intended."),
+    "steady_pulse": ("Compare the pulse at the beginning and end of the marked passage.",
+                     "Play the passage with a click {reps} times. Aim for the same spacing at the end as at the start."),
+    "clear_sustain": ("Replay the marked note and listen for a rattle while it rings.",
+                      "Pluck the marked note gently {reps} times and listen to the ringing part after each attack."),
     "change_key": (
         "Sing the opening three melody notes with playback. Listen for their shape as you move the same phrase between keys.",
         "Play the first three melody notes in the recorded key, then in the reference key. Repeat {reps} times. Listen for the same intervals in both versions."),
@@ -58,12 +58,6 @@ DRILLS = {
     "join_notes": (
         "Listen to the end of one melody note and the start of the next. Where do they join or leave space?",
         "Play one bar of the melody slowly {reps} times. On the last two passes, listen for the same connection between each pair of notes."),
-    "pick_attack": (
-        "Focus on the front edge of four consecutive attacks. Can you hear each one against the ringing sound?",
-        "Loop four picked notes on one string {reps} times at a comfortable tempo. On playback, count four distinct starts on every pass."),
-    "mute_release": (
-        "Listen to the tail of a picked note. Does it ring under the next attack, or end before it?",
-        "Loop two beats of the riff {reps} times, alternating a deliberately short ending with one that rings. On playback, identify both endings by ear."),
     "even_edge": (
         "Replay a short group of attacks at the same listening volume. Which has the most edge?",
         "Repeat the same four notes {reps} times, keeping the recording position fixed. Listen for one attack that sticks out, then repeat the group at an even level."),
@@ -73,21 +67,19 @@ DRILLS = {
 def coaching_choices(facts, style):
     if facts["spots"]:
         return ["pitch_transition"]
+    if facts.get("tempo_change"):
+        return ["steady_pulse"]
+    if facts.get("buzz"):
+        return ["clear_sustain"]
     if facts.get("shift_semitones"):
         return ["change_key"]
     if facts.get("scratch"):
         return ["even_edge"]
     if facts.get("reference_recognized"):
         return ["repeat_control","voice_melody"]
-    if style == "metal" and facts.get("spacing"):
-        return ["count_space"]
     if facts["direction"] in ("brighter","darker"):
-        return ["match_colour","contrast_colour"] if style == "classical" else ["match_colour","even_edge"]
-    if facts.get("attack") and style == "metal":
-        return ["pick_attack","mute_release"]
-    if style == "classical":
-        return ["voice_melody","join_notes","even_edge","match_colour"]
-    return ["pick_attack","mute_release","even_edge","match_colour"]
+        return ["match_colour","contrast_colour"]
+    return ["voice_melody","join_notes","even_edge","match_colour"]
 
 
 class StudioUnavailable(Exception):
@@ -126,6 +118,97 @@ def spectrum(segment):
     return float(share), float(np.median(flatness))
 
 
+def tempo_change(times, score_beats=None):
+    """Compare two sustained runs of the same rhythmic unit. Ignore isolated gaps."""
+    times = np.asarray(times, dtype=float)
+    intervals = np.diff(times)
+    if score_beats is not None:
+        steps = np.diff(score_beats)
+        intervals = np.divide(intervals, steps, out=np.full_like(intervals, np.nan), where=(steps > 0) & (steps <= 2))
+    if len(intervals) < 10:
+        return None
+    # Sliding medians can also catch a change that starts late in the opening.
+    width = min(8, max(4, len(intervals)//4))
+    def typical(group):
+        usable = group[(group >= .075) & (group <= 2)]
+        if len(usable) < .75*len(group):
+            return None
+        center = np.median(usable)
+        if np.mean(abs(usable/center-1) < .16) < .75:
+            return None
+        return float(center)
+    early = typical(intervals[:width])
+    late = typical(intervals[-width:])
+    if not early or not late:
+        return None
+    ratio = early / late
+    min_ratio,max_ratio = (.45,2.25) if score_beats is not None else (.64,1.65)
+    if not (1.12 <= ratio <= max_ratio or min_ratio <= ratio <= .89):
+        return None
+    # Without a score, half/double time or a switch between common subdivisions
+    # can look like acceleration. Require a gradual progression through a middle pace.
+    windows = [(i, typical(intervals[i:i+width])) for i in range(len(intervals)-width+1)]
+    valid = [(i,v) for i,v in windows if v is not None]
+    if len(valid) < .7*len(windows):
+        return None
+    progresses = [(i,(v-early)/(late-early)) for i,v in valid]
+    if score_beats is None:
+        if not any(.23 < fraction < .77 for _,fraction in progresses):
+            return None
+        # An abrupt change of subdivision can produce a single blended median.
+        middle = [i for i,f in progresses if .18 < f < .82]
+        if len(middle) < max(2, width//2):
+            return None
+    marker = next((i for i,f in progresses if f >= .5), len(intervals)-width)
+    if any(f < .15 for i,f in progresses if i > marker+width):
+        return None
+    index = min(marker+width//2,len(times)-1)
+    result = {"time":round(float(times[index]),2),"change_percent":round((ratio-1)*100),
+              "early_ms":round(1000*early),"late_ms":round(1000*late),"basis":"plucks"}
+    if score_beats is not None:
+        result.update(basis="score", early_bpm=round(60/early), late_bpm=round(60/late),
+                      measure=1+int(score_beats[index])//3,beat=1+int(score_beats[index])%3)
+    return result
+
+
+def pluck_pace(local, flux, seconds_per_hop):
+    """Follow recurring pluck intervals through overlapping windows in a dense arpeggio."""
+    times = local*seconds_per_hop+.02
+    windows, transitional = [], []
+    for start in np.arange(times[0],times[-1]-3.2,1.6):
+        attacks = local[(times>=start)&(times<start+3.2)]
+        if len(attacks)<8:
+            continue
+        # Lightly reject secondary peaks within a pluck before measuring spacing.
+        strong = attacks[flux[attacks]>=np.quantile(flux[attacks],.18)]
+        gaps = np.diff(strong)*seconds_per_hop
+        groups = abs(np.log(gaps[:,None]/gaps))<.17
+        same = gaps[groups[np.argmax(groups.sum(axis=1))]]
+        estimate = (float(start+1.6),float(np.median(same)))
+        if len(same)>=max(5,.52*len(gaps)):
+            windows.append(estimate)
+        elif len(same)>=max(4,.42*len(gaps)):
+            transitional.append(estimate)
+    if len(windows)<6:
+        return None
+    gap = np.array([g for _,g in windows])
+    early,late = np.median(gap[:3]),np.median(gap[-2:])
+    ratio = early/late
+    if not (1.20<=ratio<=1.8 or .60<=ratio<=.84):
+        return None
+    if np.ptp(gap[:3])>.22*early or np.ptp(gap[-2:])>.18*late:
+        return None
+    progress = (gap-early)/(late-early)
+    if not any(.18 < f < .82 for f in progress[2:-1]):
+        if not any(windows[2][0]<t<windows[-2][0] and .18<(v-early)/(late-early)<.82 for t,v in transitional):
+            return None
+    i = next((i for i in range(2,len(gap)-1) if np.all(progress[i:]>.45)),None)
+    if i is None or windows[-1][0]-windows[i][0]<1.55:
+        return None
+    return {"time":round(float(windows[i][0]),2),"basis":"plucks","early_ms":round(1000*early),
+            "late_ms":round(1000*late),"change_percent":round((ratio-1)*100)}
+
+
 def articulation(y):
     hop, length, rate = 120, 960, 24000
     frames = np.lib.stride_tricks.sliding_window_view(y,length)[::hop]
@@ -139,7 +222,28 @@ def articulation(y):
     share = 10*np.log10((power[:,(freq>=1600)&(freq<4800)].sum(axis=1)/total.clip(1e-12)).clip(1e-12))
     if len(local) < 3:
         return {"status":"sparse"}
-    analysis = {}
+    # A pluck must lead into a pitched string sustain. A broadband transient
+    # in the room, even a louder one, is not a guitar attack.
+    low = power[:,(freq>=75)&(freq<1350)]
+    low_total = low.sum(axis=1)
+    concentrated = low.max(axis=1)/low_total.clip(1e-12)
+    pitched = (concentrated > .13) & (low_total > max(.003, np.quantile(low_total,.92)*.003))
+    confirmed = []
+    for i in local:
+        tail = pitched[i+7:i+19]
+        if len(tail) >= 6 and np.mean(tail) >= .70 and np.any(pitched[i+2:i+8]):
+            confirmed.append(i)
+    local = np.asarray(confirmed,dtype=int)
+    if len(local) < 3:
+        return {"status":"sparse"}
+    # Include the initial attack but skip an isolated pre-roll sound ahead of a phrase.
+    gaps = np.diff(local)*hop/rate
+    while len(local)>3 and gaps[0] > max(1.1, 4*np.median(gaps[1:])):
+        local, gaps = local[1:], gaps[1:]
+    analysis = {"playing_start":max(0.,(int(local[0])*hop-length/2)/rate)}
+    drift = tempo_change((local*hop+length/2)/rate) or pluck_pace(local,flux,hop/rate)
+    if drift:
+        analysis["tempo_change"] = drift
     # A noisy attack should stand out from the other plucks on this recording.
     high = power[:,(freq>=1800)&(freq<6000)]
     flat = np.exp(np.mean(np.log(high.clip(1e-12)),axis=1))/np.mean(high,axis=1).clip(1e-12)
@@ -159,6 +263,37 @@ def articulation(y):
         if striking and len(striking) <= max(1,len(attacks)//8):
             index = max(striking,key=lambda a:a[1])[0]
             analysis["scratch"] = {"time":round(float((index*hop+length/2)/rate),2)}
+    # Compare upper-band energy after the transient, normalized to the note body.
+    # Contact rattle can be harmonic or noisy. Require a persistent difference
+    # from other notes of similar register and a pitched signal underneath.
+    upper = power[:,(freq>=2600)&(freq<=7800)].sum(axis=1)
+    upper_db = 10*np.log10((upper/low_total.clip(1e-12)).clip(1e-12))
+    treble = power[:,(freq>=4600)&(freq<=7800)].sum(axis=1)
+    treble_db = 10*np.log10((treble/low_total.clip(1e-12)).clip(1e-12))
+    pitch_bins = freq[(freq>=75)&(freq<1350)]
+    tails = []
+    for i,j in zip(local,np.r_[local[1:],len(total)]):
+        end = min(i+38,j-2,len(pitched))
+        first = i+11
+        if end-first < 11 or np.mean(pitched[first:end]) < .8:
+            continue
+        ratios = upper_db[first:end]
+        pitch = np.median(pitch_bins[np.argmax(low[first:end],axis=1)])
+        tails.append((i,pitch,float(np.quantile(ratios,.25)),float(np.quantile(treble_db[first:end],.25))))
+    candidates = []
+    for i,pitch,edge,treble in tails:
+        peers = [(e,h) for k,f,e,h in tails if k!=i and abs(np.log2(f/pitch)) <= .18]
+        if len(peers) < 4:
+            continue
+        edges,highs = np.array(peers).T
+        excess = treble-np.median(highs)
+        # Require an unusual, sustained extension into the upper treble;
+        # ordinary bright pluck attacks often have energy in the lower band alone.
+        if edge-np.median(edges)>7.5 and treble>-36 and excess>max(18.,2.8*np.median(abs(highs-np.median(highs)))):
+            candidates.append((excess,i))
+    if candidates and len(candidates)<=max(2,len(tails)//4):
+        _,i = max(candidates)
+        analysis["buzz"] = {"time":round(float((i*hop+length/2)/rate),2)}
     gaps = np.diff(local) * hop/rate
     mid = float(np.median(gaps))
     if len(gaps) >= 12 and .10 <= mid <= .6 and np.median(abs(gaps-mid)) < .15*mid:
@@ -213,10 +348,17 @@ def evidence(path, mode):
     features = articulation(y)
     if features.get("status") == "sparse":
         return {"status":"insufficient","message":"Too few distinct attacks for a phrase review. Play several notes and record again.","quality":"sparse"}, wav_bytes
+    first = round(features["playing_start"]*24000)
+    if first >= 2400 and len(y)-first >= 4096:
+        played = y[first:]
+        sections = [spectrum(played[:len(played)//2]), spectrum(played[len(played)//2:])]
     db = None if any(v is None for v, _ in sections) else round(sections[1][0]-sections[0][0], 1)
     tone = "uncertain" if db is None else "brighter" if db >= 5 else "darker" if db <= -5 else "similar" if abs(db) <= 1.5 else "uncertain"
     signal = {"status":"reviewed","duration":duration,"direction":tone,"brightness_delta_db":db,"tone":TONE[tone],
               "note_check":"No score selected. Note accuracy was not assessed.","spots":[],"reference":"none"}
+    for key in ("buzz","tempo_change"):
+        if key in features:
+            signal[key] = features[key]
     attack = features.get("attack")
     if attack:
         signal["attack"] = attack
@@ -239,6 +381,18 @@ def evidence(path, mode):
             melody = analyze_file(wav)["melody"]
         signal["reference"] = "romance"
         if melody.get("status") == "recognized":
+            notes = melody["pulse_notes"]
+            score_drift = tempo_change([n["time"] for n in notes],[n["beat"] for n in notes])
+            # A recognized score gives equal-duration units even if the accompaniment changes.
+            if score_drift:
+                signal["tempo_change"] = score_drift
+            elif len(notes)>=11 and notes[-1]["time"] >= signal.get("tempo_change",{}).get("time",0)+1.5:
+                signal.pop("tempo_change",None)
+            if signal.get("buzz"):
+                for n in melody["notes"]:
+                    if n["matches_reference"] and abs(n["time"]-signal["buzz"]["time"])<.06:
+                        signal["buzz"]["melody_note"] = n["name"]
+                        break
             spots = melody["check_spots"]
             signal["spots"] = spots
             shift = melody["transposition_semitones"]
@@ -325,12 +479,14 @@ def assignment_choices(style, facts, lesson):
         return [lesson["goal"]]
     if facts.get("spots"):
         defaults = ["transition"]
+    elif facts.get("tempo_change"):
+        defaults = ["pulse"]
+    elif facts.get("buzz"):
+        defaults = ["sustain"]
     elif facts.get("scratch"):
         defaults = ["attack"]
     elif lesson.get("last"):
         defaults = [lesson["last"]]
-    elif style == "metal":
-        defaults = ["muting","alternate"] if facts.get("spacing") else ["alternate","crossing"]
     else:
         defaults = ["voicing","pima"]
     if lesson.get("cue"):
@@ -355,6 +511,8 @@ def add_assignment(review, lesson, options, selected=None, stage="isolate"):
                                    "play":drill[stage], "check":drill["check"]}
         if lesson.get("bpm"):
             review["practice_plan"]["bpm"] = lesson["bpm"]
+        elif key=="pulse" and review.get("tempo_change",{}).get("basis")=="score":
+            review["practice_plan"].update(bpm=review["tempo_change"]["early_bpm"],tempo_source="opening")
     return review
 
 
@@ -400,14 +558,17 @@ def local_exercise(model, facts, style, choices, lesson=None):
     elif facts["spots"]:
         spot = facts["spots"][0]
         observation = f"Practice this melody change: from {spot['previous']} to {spot['expected']}. Those are the two notes for the exercise."
+    elif facts.get("tempo_change"):
+        faster = facts["tempo_change"]["change_percent"] > 0
+        observation = "The pulse gets faster later in the take." if faster else "The pulse slows later in the take."
+    elif facts.get("buzz"):
+        observation = "Possible buzz while the marked note rings. The source of the sound is uncertain."
     elif facts.get("shift_semitones"):
         observation = "The tune was intentionally played in another key. Offer to compare the opening in the two keys."
     elif facts.get("scratch"):
         observation = "The marked pluck has a short scratchy start compared with the surrounding plucks. Its cause is unknown."
     elif facts.get("reference_recognized"):
         observation = "The opening melody matches. Offer an optional exercise that keeps the melody easy to hear with the bass."
-    elif choices == ["count_space"]:
-        observation = "A longer space recurs in a steady pulse. Count through the space and listen for the next pick. Its intended duration is unknown."
     exercises = {focus: DRILLS[focus][1].format(reps=3) for focus in choices if focus in DRILLS}
     if facts.get("spots"):
         exercises["pitch_transition"] = f"Play {spot['previous']} then {spot['expected']} slowly. Compare your landing note with the reference button."
@@ -527,7 +688,7 @@ def request_coach(key, wav, instructions, context):
 
 def listen(path, mode, key, lesson=None):
     facts, wav = evidence(path, mode)
-    style = "metal" if mode == "listen-metal" else "classical"
+    style = "classical"
     quality = facts.get("quality")
     choices = [quality] if quality else coaching_choices(facts, style)
     tones = ["uncertain"] if quality else ["brightness","uncertain"] + [k for k in ("scratch","attack") if k in facts]
@@ -540,7 +701,7 @@ recording give a practical retake instruction. For a clean performance offer an 
 For classical arpeggios overlapping notes are normal. Do not suggest stopping a string or lifting a finger unless a written rest is supplied. Treat a different key as intentional: offer comparing a short phrase in both keys, never tell the student to correct the key. For a flagged pitch, focus only on the previous note and the correct target. Use familiar words. Avoid technical metrics, suggesting an unverified flaw, declaring a technique or cause,
 grading the player, and naming any pitch or score position absent from the facts. No time or measure numbers
 in the instruction; the app has replay buttons. No references to how the recording was analyzed."""
-    fields = ("duration","direction","tone","note_check","spots","scratch","attack","spacing","message","quality")
+    fields = ("duration","direction","tone","note_check","spots","scratch","attack","buzz","tempo_change","spacing","message","quality")
     context = {"style":style,"permitted_focus":choices,"permitted_tone":tones,**{k:facts[k] for k in fields if k in facts}}
     options = assignment_choices(style, facts, lesson)
     system = TEACHER_VOICE[style] + "\n" + system
@@ -611,7 +772,7 @@ def finish_review(facts, raw, context, model, model_input):
             facts["tone_marker"] = facts.get(tone_focus) if tone_focus in ("scratch","attack") else None
             facts["listen_for"] = cue
             facts["exercise"] = instruction
-        facts.update(focus=focus, repetitions=reps, review_version=2)
+        facts.update(focus=focus, repetitions=reps, review_version=3)
         facts.update(model=model, model_input=model_input)
     except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
         raise StudioUnavailable("The model returned an incomplete listening review. Please try again.") from exc

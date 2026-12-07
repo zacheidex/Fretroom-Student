@@ -34,6 +34,8 @@ public class MainActivity extends Activity {
     private MediaPlayer playback;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private RecordingStore recordings;
+    private TakeImport takeImport;
+    private ValueCallback<Uri[]> audioSelection;
     private Request pending;
     private File exportFile;
     private String noteImportStyle;
@@ -45,7 +47,7 @@ public class MainActivity extends Activity {
     }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);audioManager=(AudioManager)getSystemService(AUDIO_SERVICE);
-        recordings=new RecordingStore(this);recordings.recover();
+        recordings=new RecordingStore(this);recordings.recover();takeImport=new TakeImport(recordings);
         if(state!=null){noteImportStyle=state.getString("noteStyle");String exporting=state.getString("export");if(exporting!=null)try{exportFile=recordings.get(exporting);}catch(IOException ignored){}}
         getWindow().setStatusBarColor(Color.rgb(246,244,237));getWindow().setNavigationBarColor(Color.rgb(246,244,237));
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -62,6 +64,16 @@ public class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);settings.setMediaPlaybackRequiresUserGesture(true);
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0);
         web.addJavascriptInterface(new Bridge(),"FretroomNative");
+        web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> callback,FileChooserParams params){
+                if(audioSelection!=null)audioSelection.onReceiveValue(null);
+                audioSelection=callback;
+                Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
+                try{startActivityForResult(picker,23);}
+                catch(ActivityNotFoundException e){audioSelection=null;callback.onReceiveValue(null);notice("Audio picker unavailable.");}
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){
@@ -127,7 +139,7 @@ public class MainActivity extends Activity {
             short[] sample=null;boolean recording="record".equals(request.mode),tuning="tuner".equals(request.mode);
             double countIn="practice".equals(request.mode)?2:0;
             if (request.metronome) countIn = TremoloMetronome.scoringStart(request.bpm);
-            int sub="pimami".equals(request.pattern)?3:4;
+            int sub="guided".equals(request.pattern)?1:"pimami".equals(request.pattern)?3:4;
             if(request.demo){
                 rate=22050;sample=example(request,0,rate);
                 int buffer = Math.max(4096, AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT));
@@ -150,12 +162,12 @@ public class MainActivity extends Activity {
             if(token!=generation.get())return;
             if(recording){part=recordings.create();output=new RandomAccessFile(part,"rw");output.write(RecordingStore.header(rate,0));}
             // Examples are playback only: never create or feed a performance detector for them.
-            PulseAnalyzer pulse="practice".equals(request.mode)?new PulseAnalyzer(rate,request.bpm,sub,countIn,request.metronome,"alternate".equals(request.pattern),frame->{
+            PulseAnalyzer pulse="practice".equals(request.mode)?new PulseAnalyzer(rate,request.bpm,sub,countIn,request.metronome,frame->{
                 send(message("frame","seconds",frame.seconds,"rms",frame.rms,"peak",frame.peak,"count",frame.count,"ready",frame.ready,
                     "onset",frame.onset,"gapMs",frame.gapMs,"tempo",frame.tempo,"spreadMs",frame.spreadMs,"sincePluck",frame.sincePluck,
                     "overallTempo",frame.overallTempo,"overallSpread",frame.overallSpread,"longGaps",frame.longGaps),token);
             }):null;
-            PitchAnalyzer pitch=tuning?new PitchAnalyzer(rate,(hz,clarity,rms)->send(message("pitch","hz",hz,"clarity",clarity,"rms",rms),token)):null;
+            PitchAnalyzer pitch=tuning||"guided".equals(request.pattern)?new PitchAnalyzer(rate,tuning?440:1100,(hz,clarity,rms)->send(message("pitch","hz",hz,"clarity",clarity,"rms",rms),token)):null;
             if(capture!=null)capture.startRecording();if(player!=null)player.play();
             send(message("started","countIn",countIn,"mode",request.mode,"sampleRate",rate,"metronome",request.metronome),token);
             short[] chunk=new short[Math.max(160,rate/100)];byte[] bytes=new byte[chunk.length*2];int processed=0;
@@ -190,7 +202,7 @@ public class MainActivity extends Activity {
         while(at+8<=bytes.length){String tag=new String(bytes,at,4,StandardCharsets.US_ASCII);int size=data.getInt(at+4);if("data".equals(tag)){offset=at+8;length=size;break;}at+=8+size+(size&1);}
         if(length<rate*12*2)throw new IOException("Invalid guitar sample");
         int[] pattern;
-        switch(request.pattern){case "alternate":pattern=new int[]{0,0,0,0};break;case "pami":pattern=new int[]{0,5,4,3};break;case "pimami":pattern=new int[]{0,3,4,5,4,3};break;case "tremolo":pattern=new int[]{0,5,5,5};break;default:pattern=new int[]{0,3,4,5};}
+        switch(request.pattern){case "pami":pattern=new int[]{0,5,4,3};break;case "pimami":pattern=new int[]{0,3,4,5,4,3};break;case "tremolo":pattern=new int[]{0,5,5,5};break;default:pattern=new int[]{0,3,4,5};}
         double[] mix=new double[(int)((countIn+30.5)*rate)];double gap=60.0/request.bpm/("pimami".equals(request.pattern)?3:4),time=countIn+.15;int i=0;
         while(time<countIn+30){int first=(int)(time*rate),sample=pattern[i%pattern.length]*rate*2;double gain=new double[]{.8,.55,.6,.62}[i%4];
             for(int j=0;j<rate*2&&first+j<mix.length;j++){double fade=j>rate*2-500?(rate*2-j)/500.0:1;mix[first+j]+=data.getShort(offset+(sample+j)*2)/32768.0*gain*fade;}
@@ -216,7 +228,7 @@ public class MainActivity extends Activity {
         }
         stopPlayback();
         try {
-            boolean example = "romance-example".equals(id) || "metal-example".equals(id) || "note-example".equals(id);
+            boolean example = "romance-example".equals(id) || "note-example".equals(id);
             File file = example ? null : recordings.get(id);
             if (!acquireFocus()) throw new IOException();
             MediaPlayer p = new MediaPlayer();
@@ -224,7 +236,7 @@ public class MainActivity extends Activity {
             playbackId = id;
             p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             if (example) {
-                try (AssetFileDescriptor asset = getAssets().openFd("metal-example".equals(id) ? "MetalStudy.wav" : "note-example".equals(id) ? "RomanceNoteStudy.wav" : "SpanishRomanceDemo.wav")) {
+                try (AssetFileDescriptor asset = getAssets().openFd("note-example".equals(id) ? "RomanceNoteStudy.wav" : "SpanishRomanceDemo.wav")) {
                     p.setDataSource(asset.getFileDescriptor(), asset.getStartOffset(), asset.getLength());
                 }
             } else {
@@ -355,6 +367,14 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==23){
+            if(audioSelection!=null){
+                Uri uri=result==RESULT_OK&&data!=null?data.getData():null;
+                audioSelection.onReceiveValue(uri!=null&&"content".equals(uri.getScheme())?new Uri[]{uri}:null);
+                audioSelection=null;
+            }
+            return;
+        }
         if(request==22){
             final String style=noteImportStyle;noteImportStyle=null;
             if(style==null || result!=RESULT_OK || data==null || data.getData()==null)return;
@@ -379,10 +399,17 @@ public class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);if(noteImportStyle!=null)state.putString("noteStyle",noteImportStyle);if(exportFile!=null)state.putString("export",exportFile.getName());}
     private final class Bridge {
+        @JavascriptInterface public boolean beginImport(int rate,int samples){return takeImport.begin(rate,samples);}
+        @JavascriptInterface public boolean importChunk(String data){return takeImport.append(data);}
+        @JavascriptInterface public void cancelImport(){takeImport.cancel();}
+        @JavascriptInterface public boolean finishImport(){
+            File ready=takeImport.finish();if(ready==null)return false;
+            sendTakes(ready.getName());return true;
+        }
         @JavascriptInterface public void start(String pattern,int bpm,boolean demo,boolean metronome){
-            if(!("alternate".equals(pattern)||"pima".equals(pattern)||"pami".equals(pattern)||"pimami".equals(pattern)||"tremolo".equals(pattern))||bpm<30||bpm>120)return;
+            if(!("guided".equals(pattern)||"pima".equals(pattern)||"pami".equals(pattern)||"pimami".equals(pattern)||"tremolo".equals(pattern))||bpm<30||bpm>120)return;
             Request request = new Request(demo ? "example" : "practice", pattern, bpm);
-            request.metronome = metronome && !demo && "tremolo".equals(pattern);
+            request.metronome = metronome && !demo;
             runOnUiThread(() -> begin(request));
         }
         @JavascriptInterface public void record(){runOnUiThread(()->begin(new Request("record","pima",60)));}
@@ -400,13 +427,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void enableWifiStudio(){
             getSharedPreferences("wifi-studio",MODE_PRIVATE).edit().putBoolean("enabled",true).apply();
         }
-        @JavascriptInterface public String preferredStyle(){
-            return getSharedPreferences("lesson-context",MODE_PRIVATE).getString("selected","");
-        }
-        @JavascriptInterface public void preferStyle(String style){
-            if("classical".equals(style)||"metal".equals(style))
-                getSharedPreferences("lesson-context",MODE_PRIVATE).edit().putString("selected",style).commit();
-        }
         @JavascriptInterface public void measureTake(String id){
             fileWorker.execute(()->{
                 try {
@@ -419,11 +439,11 @@ public class MainActivity extends Activity {
             return getSharedPreferences("lesson-context",MODE_PRIVATE).getString(style,"");
         }
         @JavascriptInterface public boolean writeNotes(String style,String notes){
-            if(!("classical".equals(style)||"metal".equals(style)) || notes==null || notes.length()>16000)return false;
+            if(!("classical".equals(style)) || notes==null || notes.length()>16000)return false;
             return getSharedPreferences("lesson-context",MODE_PRIVATE).edit().putString(style,notes).commit();
         }
         @JavascriptInterface public void pickNotes(String style){
-            if(!("classical".equals(style)||"metal".equals(style)))return;
+            if(!("classical".equals(style)))return;
             runOnUiThread(()->{
                 Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                 picker.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/*","application/octet-stream"});
@@ -435,7 +455,7 @@ public class MainActivity extends Activity {
             return recordings.readReview(id, teacher);
         }
         @JavascriptInterface public void analyzeLesson(String id, String teachers, String lesson) {
-            if (teachers != null && teachers.matches("listen-(classical(-romance)?|metal)") && lesson != null
+            if (teachers != null && teachers.matches("listen-classical(-romance)?") && lesson != null
                     && lesson.length() <= 4096 && lesson.matches("[A-Za-z0-9+/=]+")) {
                 analyzeTake(id, teachers, lesson);
             } else {
@@ -443,11 +463,11 @@ public class MainActivity extends Activity {
             }
         }
         @JavascriptInterface public void analyze(String id, String teachers) {
-            if (teachers != null && (teachers.matches("(jun|maya|theo|sora)(,(jun|maya|theo|sora)){0,3}") || teachers.matches("listen-(classical(-romance)?|metal)"))) {
+            if (teachers != null && (teachers.matches("(jun|maya|theo|sora)(,(jun|maya|theo|sora)){0,3}") || teachers.matches("listen-classical(-romance)?"))) {
                 analyzeTake(id, teachers, null);
             }
         }
     }
     @Override protected void onPause(){super.onPause();if(active)stopSession();stopPlayback();}
-    @Override protected void onDestroy(){stopSession();stopPlayback();audioWorker.shutdown();fileWorker.shutdown();if(web!=null){web.removeJavascriptInterface("FretroomNative");web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onDestroy(){if(audioSelection!=null)audioSelection.onReceiveValue(null);takeImport.cancel();stopSession();stopPlayback();audioWorker.shutdown();fileWorker.shutdown();if(web!=null){web.removeJavascriptInterface("FretroomNative");web.destroy();web=null;}super.onDestroy();}
 }

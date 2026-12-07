@@ -32,6 +32,5 @@ The sample take combines short excerpts of E2, A2, D♯3, G3, B3 and E4 from the
 
 OpenStringCall.wav is an original six-note teaching sample synthesized for Fretroom using damped string harmonics. It can be edited and shared in example assignments.
 
-MetalStudy.wav is an original synthesized 100 BPM picking exercise rendered by Tools/render-metal-study.py. It contains 28 picked attacks and two written rests.
 
 RomanceNoteStudy.wav is a rendered teaching example using the bundled SteelStrings.wav samples and the opening melody credited above. Its G-sharp in measure 2, beat 3 was placed deliberately for replay and comparison.
