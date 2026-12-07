@@ -326,16 +326,28 @@
 
  }
  function displayListening(){
-  const sample=isExample(selected), key=listeningKey(selected,listeningMode());
-  const result=sample?window.ListeningExamples?.[selected]:cachedListening(key);
-  const message=listeningMessages.get(key);
+  const sample=isExample(selected), base=listeningMode(), take=takes.find(t=>t.id===selected);
+  const key=listeningKey(selected,base), fullKey=listeningKey(selected,base+"-full");
+  const opening=cachedListening(key), full=cachedListening(fullKey);
+  const revision=profile(style).revision||0;
+  const current=r=>r?.review_version===4 && r.lesson_revision===revision;
+  const result=sample?window.ListeningExamples?.[selected]:(current(full)?full:current(opening)?opening:full||opening);
+  const message=listeningMessages.get(fullKey)||listeningMessages.get(key);
   showStudioSetup();
-  const updated=result && (result.review_version!==3 || (result.lesson_revision??-1)!==(profile(style).revision||0));
-  $("requestListening").hidden=sample||!connectedStudio()||(!!result&&!updated)||!selected||takes.find(t=>t.id===selected)?.duration<2;
-  $("requestListening").disabled=!!reviewing || listeningQueue.some(j=>j.key===key);
-  text("requestListening",message?"Retry AI review":updated?"Review with current lesson":"Review this take with AI");
+  const ready=!sample && connectedStudio() && take?.duration>=2;
+  $("requestListening").hidden=!ready || current(opening) || current(full);
+  $("requestFullListening").hidden=!ready || take.duration<=30 || current(full);
+  for(const [button,k] of [["requestListening",key],["requestFullListening",fullKey]]){
+   $(button).disabled=!!reviewing || listeningQueue.some(j=>j.key===k);
+  }
+  text("requestListening",listeningMessages.has(key)?"Retry AI review":opening?"Recheck with updated teacher":"Review this take with AI");
   const origin=sample?"Prepared example":"AI review";
   text("listeningStatus",message || (result?.model?origin+" · "+result.model:connectedStudio()?"":"AI feedback needs a connected studio."));
+  $("reviewScope").hidden=!result;
+  if(result)text("reviewScope",result.scope==="full"?"Full take · "+time(result.duration):take?.duration>30?"First 30 seconds of "+time(take.duration):"Recording · "+time(result.duration||take?.duration||0));
+  $("takeOverview").hidden=!result?.overview;
+  if(result?.overview){text("overallAssessment",result.overview.assessment);text("overallPriority",result.overview.priority);}
+  $("momentHeading").hidden=true;
   const details=$("listeningDetails");details.replaceChildren();
   function row(label,value,spot,drill){
    const block=element("div","");block.append(element("dt",label),element("dd",value));
@@ -357,26 +369,41 @@
   if(result.status==="insufficient"){
    row("Recording",result.message);if(result.exercise)row("Try this",result.exercise);return;
   }
+  const moments=[];
   for(const spot of result.spots||[]){
-   const label=spot.measure?`Measure ${spot.measure}, beat ${spot.beat}`:"Melody";
    const change=midiNumber(spot.expected)-midiNumber(spot.detected);
    const targetName=result.shift_semitones?"In your key the melody lands on":"The score calls for";
    const distance=Math.abs(change)===1?`, one fret ${change<0?"lower":"higher"}`:"";
-   const target=`${targetName} ${spot.expected}${distance}.`;
-   row(label,`I hear ${spot.detected}. ${target}`,spot,"transition");
+   moments.push([`Measure ${spot.measure}, beat ${spot.beat} · Melody`,`I hear ${spot.detected}. ${targetName} ${spot.expected}${distance}.`,spot,"transition"]);
   }
-  if(!result.spots?.length && result.reference==="romance")row("Melody",result.note_check);
-  if(result.buzz)row("Possible string buzz","There’s a rattling edge while this note rings. Replay it and compare with the next pluck.",result.buzz,"sustain");
-  if(result.tempo_change){
-   const t=result.tempo_change, faster=t.change_percent>0;
+  for(const s of result.unclear_notes||[]){
+   moments.push([`Measure ${s.measure}, beat ${s.beat} · Melody unclear`,`I couldn’t pick out the expected ${s.expected} here. Compare the top note with the reference.`,s,"transition"]);
+  }
+  for(const s of result.timing_spots||[]){
+   moments.push([`Measure ${s.measure}, beat ${s.beat} · Longer beat`,`You held this beat for ${(s.gap_ms/1000).toFixed(2)} s. Nearby beats lasted about ${(s.usual_ms/1000).toFixed(2)} s. Listen for whether you want that pause.`,s,"pulse"]);
+  }
+  for(const s of result.buzz_spots || (result.buzz?[result.buzz]:[])){
+   moments.push(["Possible string buzz","There’s a repeated rattling sound while this note rings. Compare it with the next pluck.",s,"sustain"]);
+  }
+  for(const t of result.tempo_changes || (result.tempo_change?[result.tempo_change]:[])){
+   const faster=t.change_percent>0;
    const phrase=t.basis==="score"?`By measure ${t.measure}, beat ${t.beat}, the melody went from about ${t.early_bpm} to ${t.late_bpm} BPM.`:`The space between plucks went from about ${t.early_ms} to ${t.late_ms} ms.`;
    const heading=t.basis==="score"?(faster?"Picking up speed":"Slowing down"):(faster?"Closer plucks":"Wider pluck spacing");
-   row(heading,phrase+" Listen here and decide if the change fits the phrase.",t,"pulse");
+   moments.push([heading,phrase+" Listen here and decide if the change fits the phrase.",t,"pulse"]);
   }
-  row("Tone",result.tone,result.tone_marker,result.scratch?"attack":null);
-  if(result.focus==="count_space" && result.spacing){
-   row("Rhythm","There’s a longer space here. Count through it and listen to where the next note lands.",result.spacing);
+  for(const s of result.scratches || (result.scratch?[result.scratch]:[])){
+   moments.push(["Tone · attack","This pluck has a noisier start than the ones around it.",s,"attack"]);
   }
+  if(result.tone_marker && !moments.some(m=>Math.abs(m[2].time-result.tone_marker.time)<.09)){
+   moments.push(["Tone",result.tone,result.tone_marker,"attack"]);
+  }
+  if(result.spacing && (!moments.length || result.focus==="count_space") && !moments.some(m=>Math.abs(m[2].time-result.spacing.time)<.2)){
+   moments.push(["Pluck spacing","There’s a longer space here. Count through it and listen for the next note.",result.spacing,"pulse"]);
+  }
+  $("momentHeading").hidden=!moments.length;
+  for(const entry of moments.sort((a,b)=>a[2].time-b[2].time))row(...entry);
+  if(!result.overview && !result.spots?.length && result.reference==="romance")row("Melody",result.note_check);
+  if(!result.tone_marker && !result.scratch && result.tone)row("Tone",result.tone);
   const focusDrills={pitch_transition:"transition",even_edge:"attack",steady_pulse:"pulse",clear_sustain:"sustain",change_key:"transition",join_notes:"transition",match_colour:"attack",contrast_colour:"attack",repeat_control:"voicing",voice_melody:"voicing"};
   row("Try this",result.exercise);
   const focus=focusDrills[result.focus];
@@ -393,17 +420,18 @@
   listeningMessages.set(job.key,"Your teacher is listening…");renderReview();
   if(native().analyzeLesson)native().analyzeLesson(job.id,job.request,encoded);else native().analyze(job.id,job.request);
  }
- function queueListening(id,manual=false){
+ function queueListening(id,manual=false,whole=false){
   const take=takes.find(t=>t.id===id);
   if(!connectedStudio() || !take || take.duration<2)return;
-  const request=listeningMode(), key=listeningKey(id,request);
+  const request=listeningMode()+(whole?"-full":""), key=listeningKey(id,request);
   const cached=cachedListening(key);
-  if((cached && (!manual || (cached.review_version===3 && cached.lesson_revision===(profile(style).revision||0))))||listeningQueue.some(job=>job.key===key)||listeningMessages.get(key)==="Your teacher is listening…")return;
+  if((cached && (!manual || (cached.review_version===4 && cached.lesson_revision===(profile(style).revision||0))))||listeningQueue.some(job=>job.key===key)||listeningMessages.get(key)==="Your teacher is listening…")return;
   listeningQueue.push({id,request,key,style});listeningMessages.set(key,"Waiting for AI review…");nextListening();
  }
  $("romanceScore").onchange=()=>{save("fretroom.matchRomance",$("romanceScore").checked?"yes":"no");renderReview();};
  $("connectStudio").onclick=()=>{native()?.enableWifiStudio?.();renderReview();};
  $("requestListening").onclick=()=>queueListening(selected,true);
+ $("requestFullListening").onclick=()=>queueListening(selected,true,true);
  function renderReview(){
   const m=measured.get(selected), current=takes.find(t=>t.id===selected), tooShort=current?.duration<2;
   const error=errors.get(selected);

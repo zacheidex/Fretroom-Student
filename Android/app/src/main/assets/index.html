@@ -42,7 +42,7 @@
  </section>
  <section class="card recorder">
   <div class="row"><h2>Record a take</h2><span id="recordTime" class="record-time">0:00</span></div>
-  <label id="scoreOption" hidden><input type="checkbox" id="romanceScore" checked> Spanish Romance from bar 1</label>
+  <label id="scoreOption" hidden><input type="checkbox" id="romanceScore" checked> Compare with Spanish Romance · minor section</label>
   <p id="autoNotice" class="small muted"></p><button id="connectStudio" class="secondary" hidden>Use my Wi-Fi studio</button>
   <div class="record-level"><i id="recordLevel"></i></div>
   <p id="recordStatus" class="small muted" role="status">Ready</p>
@@ -63,6 +63,12 @@
   <div class="card review-card" id="listeningCard">
    <h3>Your take</h3><p id="listeningStatus" class="small muted" role="status"></p>
    <button id="requestListening" class="secondary" hidden>Listen with AI</button>
+   <button id="requestFullListening" class="secondary" hidden>Review full take · local AI</button>
+   <p id="reviewScope" class="small muted" hidden></p>
+   <section id="takeOverview" class="take-overview" hidden>
+    <h3>Overall feedback</h3><p id="overallAssessment"></p><p id="overallPriority"></p>
+   </section>
+   <h3 id="momentHeading" hidden>Moments to replay</h3>
    <dl id="listeningDetails"></dl>
    <section id="twinPlan" class="twin-plan" hidden aria-label="Assigned exercise">
     <p id="planSource" class="small muted"></p><h3 id="planTitle"></h3>
@@ -74,7 +80,7 @@
 
   <button id="openDrill" class="secondary">Open practice drill</button><p id="appliedCue" class="lesson-cue" hidden></p></details>
  </section>
- <details class="privacy"><summary>About your feedback</summary><p>Jun is a simulated classical guitar teacher. Timing and level are measured on this device. A connected studio reviews the first 30 seconds automatically. It can use a local AI teacher or send the audio to OpenAI. Brightness is measured across the two halves. A change of notes or microphone position can affect it. The optional pitch model compares the opening melody only. Jun remembers the exercise you mark practiced on this device. Shared written cues are for the studio’s local model.</p><p>The Spanish Romance example includes a prepared melody comparison.</p></details>
+ <details class="privacy"><summary>About your feedback</summary><p>Jun is a simulated classical guitar teacher. Timing and level are measured on this device. A connected studio reviews the first 30 seconds automatically. It can use a local AI teacher or send the audio to OpenAI. Brightness is measured across the two halves. A change of notes or microphone position can affect it. Choose Review full take to send up to five minutes to the local studio model. With Spanish Romance selected, it checks the melody against the minor section. Jun remembers the exercise you mark practiced on this device. Shared written cues are for the studio’s local model.</p><p>The Spanish Romance example includes a prepared melody comparison.</p></details>
 </section>
 <section id="tunerTab" class="tab-panel" hidden aria-label="Tuner">
  <div class="heading"><h1>Tuner</h1><span class="muted">A = 440 Hz</span></div>

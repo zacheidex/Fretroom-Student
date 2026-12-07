@@ -79,6 +79,17 @@ class ListeningTests(unittest.TestCase):
             self.assertEqual(cloud.call_count,2)
             self.assertEqual(charge.call_count,2)
 
+    def test_full_audio_stays_local_even_on_model_failure(self):
+        from listening_coach import StudioUnavailable
+        sf.write(self.wav,np.zeros(96000),24000)
+        with patch("listening_coach.request_coach") as cloud, patch("listening_coach.update_allowance") as charge:
+            for local in ("","unavailable"):
+                with patch.dict(os.environ,{"FRETROOM_LOCAL_COACH":local}), patch("listening_coach.request_local",side_effect=StudioUnavailable("offline")):
+                    with self.assertRaises(StudioUnavailable):
+                        listen(self.wav,"listen-classical-full","unused")
+            cloud.assert_not_called()
+            charge.assert_not_called()
+
     def test_local_tone_prioritizes_a_marked_scratch_then_a_clear_change(self):
         from listening_coach import local_exercise
         facts = dict(spots=[], direction="brighter", tone="The edge softens.", attack={"time":2.6})

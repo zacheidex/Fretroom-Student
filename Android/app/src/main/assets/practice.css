@@ -76,3 +76,5 @@
 .lesson-consent input{width:auto}
 
 .finger[aria-current="step"]{outline:2px solid var(--forest);background:var(--sage)}.guided-step{font-weight:650;color:var(--forest);margin:.6rem 0}.finger[data-guide]{min-width:0;flex:1;padding:.5rem .15rem}.finger[data-guide] span{line-height:1.2;white-space:normal}
+
+.take-overview{border-block:1px solid var(--line);padding:14px 0;margin:12px 0 16px}.take-overview p{margin:6px 0 0;line-height:1.5}.take-overview #overallPriority{color:var(--forest)}

@@ -71,6 +71,15 @@ class ArtifactTests(unittest.TestCase):
         self.assertAlmostEqual(facts["scratch"]["time"],t[9],delta=.10)
         self.assertNotIn("buzz",facts)
 
+    def test_ringing_rattle_can_be_heard_when_score_is_unrelated(self):
+        signal,rate,onsets=take([.36]*24,buzz=True)
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"rattle.wav"
+            sf.write(path,signal,rate)
+            facts,_=evidence(path,"listen-classical-romance")
+        self.assertFalse(facts.get("reference_recognized"))
+        self.assertAlmostEqual(facts["buzz"]["time"],onsets[9],delta=.10)
+
     def test_recorded_performance_controls(self):
         files = [ROOT/"GuitarTeacherTwin/AudioResources/SpanishRomanceDemo.wav"]
         other = ROOT/"Build/Validation/greeninger-opening.wav"
@@ -82,11 +91,11 @@ class ArtifactTests(unittest.TestCase):
                 self.assertNotIn(key,facts,path.name)
 
     def test_score_timing_recovers_an_acceleration_and_keeps_original_timestamps(self):
-        from classical_analysis import ROMANCE, performance_beats
+        from classical_analysis import ROMANCE, match_opening
         gaps = np.r_[[.69]*18,np.linspace(.69,.46,6),[.46]*20]
         times = 2.85 + np.r_[0,np.cumsum(gaps)]
-        events = [{"time":float(t),"midi":int(n),"strength":.78} for t,n in zip(times,ROMANCE)]
-        pairs = performance_beats(events,0,events[0]["time"],.68)
+        events = [{"time":float(t),"end":float(t)+.3,"midi":int(n),"strength":.78} for t,n in zip(times,ROMANCE)]
+        pairs = match_opening(events,None,times[-1]+1)["pulse_notes"]
         change = tempo_change([p["time"] for p in pairs],[p["beat"] for p in pairs])
         self.assertAlmostEqual(change["early_bpm"],87,delta=2)
         self.assertAlmostEqual(change["late_bpm"],130,delta=2)

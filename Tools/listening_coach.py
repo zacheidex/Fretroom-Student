@@ -1,4 +1,4 @@
-"""Audio coaching for the private studio. Review the first 30 seconds of a saved guitar take."""
+"""Audio coaching for the private studio. Analyze the opening or a complete take for the classical teacher."""
 import base64
 import io
 import json
@@ -12,12 +12,13 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 import numpy as np
-from scipy.signal import find_peaks, resample_poly
+from scipy.signal import butter, find_peaks, hilbert, resample_poly, sosfilt
 import soundfile as sf
 
 MODEL = "gpt-realtime-2.1"
 RESERVATION_USD = .045
 MODES = {"listen-classical", "listen-classical-romance"}
+FULL_MODES = {mode+"-full" for mode in MODES}
 BUILD = Path(__file__).resolve().parents[1] / "Build"
 LIBRARY = json.loads((BUILD.parent / "StudentRoom" / "teacher-library.json").read_text())
 TEACHER_VOICE = {
@@ -67,7 +68,7 @@ DRILLS = {
 def coaching_choices(facts, style):
     if facts["spots"]:
         return ["pitch_transition"]
-    if facts.get("tempo_change"):
+    if facts.get("tempo_change") or facts.get("timing_spots"):
         return ["steady_pulse"]
     if facts.get("buzz"):
         return ["clear_sustain"]
@@ -86,14 +87,15 @@ class StudioUnavailable(Exception):
     pass
 
 
-def opening(path):
+def opening(path, start=0, seconds=30):
     with sf.SoundFile(path) as f:
         if f.format not in ("WAV", "WAVEX") or not 8000 <= f.samplerate <= 96000 or not 1 <= f.channels <= 2:
             raise ValueError("Choose a mono or stereo WAV recording.")
         if len(f) < 2*f.samplerate:
             raise ValueError("Record at least two seconds of playing.")
         rate = f.samplerate
-        channels = f.read(30*rate, always_2d=True, dtype="float32")
+        f.seek(round(start*rate))
+        channels = f.read(round(seconds*rate), always_2d=True, dtype="float32")
     if not np.isfinite(channels).all():
         raise ValueError("This recording contains invalid samples.")
     x = channels[:, np.argmax(np.mean(channels**2, axis=0))]
@@ -244,6 +246,8 @@ def articulation(y):
     drift = tempo_change((local*hop+length/2)/rate) or pluck_pace(local,flux,hop/rate)
     if drift:
         analysis["tempo_change"] = drift
+    analysis["pluck_pulse"]={"attacks":len(local),"typical_ms":round(1000*float(np.median(gaps))),
+                             "regular":bool(len(gaps)>=7 and np.mean(abs(gaps/np.median(gaps)-1)<.16)>=.75)}
     # A noisy attack should stand out from the other plucks on this recording.
     high = power[:,(freq>=1800)&(freq<6000)]
     flat = np.exp(np.mean(np.log(high.clip(1e-12)),axis=1))/np.mean(high,axis=1).clip(1e-12)
@@ -292,8 +296,25 @@ def articulation(y):
         if edge-np.median(edges)>7.5 and treble>-36 and excess>max(18.,2.8*np.median(abs(highs-np.median(highs)))):
             candidates.append((excess,i))
     if candidates and len(candidates)<=max(2,len(tails)//4):
-        _,i = max(candidates)
-        analysis["buzz"] = {"time":round(float((i*hop+length/2)/rate),2)}
+        # A bright, otherwise smooth pitched note is common during a shift or
+        # a substitution. Look for a separate train of impacts in its sustain.
+        high_audio = sosfilt(butter(3,[3400,7900],btype="bandpass",fs=rate,output="sos"),y)
+        ringing = []
+        for _,i in sorted(candidates,key=lambda c:c[1]):
+            start = int(i*hop+length/2+.045*rate)
+            end = min(start+int(.07*rate),len(y))
+            if end-start < .055*rate:continue
+            envelope = abs(hilbert(high_audio[start:end]))
+            rms = np.sqrt(np.mean(envelope**2))
+            if rms<.0001 or np.quantile(envelope,.96)<2.05*rms:continue
+            envelope -= envelope.mean()
+            corr = np.correlate(envelope,envelope,mode="full")[len(envelope)-1:]
+            peaks,_ = find_peaks(corr)
+            if not any(rate/1050<lag<rate/70 and corr[lag]>.28*corr[0] for lag in peaks):continue
+            ringing.append({"time":round(float((i*hop+length/2)/rate),2)})
+        if ringing:
+            analysis["buzz_spots"]=ringing
+            analysis["buzz"]=ringing[0]
     gaps = np.diff(local) * hop/rate
     mid = float(np.median(gaps))
     if len(gaps) >= 12 and .10 <= mid <= .6 and np.median(abs(gaps-mid)) < .15*mid:
@@ -328,10 +349,37 @@ def articulation(y):
     return analysis
 
 
-def evidence(path, mode):
+def phrase_timing_spots(notes):
+    """Mark locally long beats with intact melody anchors on either side."""
+    if len(notes)<8:return []
+    gaps=np.diff([n["time"] for n in notes])
+    single=np.diff([n["beat"] for n in notes])==1
+    marks=[]
+    for i in range(2,len(gaps)-2):
+        if not single[i]:continue
+        before=gaps[max(0,i-4):i][single[max(0,i-4):i]]
+        after=gaps[i+1:i+5][single[i+1:i+5]]
+        if len(before)<2 or len(after)<2:continue
+        baseline=float(np.median(np.r_[before,after]))
+        if abs(np.median(before)-np.median(after))>.18*baseline:continue
+        if gaps[i]>max(1.48*baseline,baseline+.19) and gaps[i]<2.8*baseline:
+            n=notes[i]
+            marks.append({"time":n["time"],"measure":1+n["beat"]//3,"beat":1+n["beat"]%3,
+                          "gap_ms":round(gaps[i]*1000),"usual_ms":round(baseline*1000)})
+    return marks
+
+
+def brightness_direction(delta):
+    if delta is None:return "uncertain"
+    if delta>=5:return "brighter"
+    if delta<=-5:return "darker"
+    return "similar" if abs(delta)<=1.5 else "uncertain"
+
+
+def evidence(path, mode, *, start=0, seconds=30, keep_analysis=False):
     if mode not in MODES:
         raise ValueError("Choose a supported guitar studio.")
-    x, y, rate = opening(path)
+    x, y, rate = opening(path,start,seconds)
     midpoint = len(y)//2
     sections = [spectrum(y[:midpoint]), spectrum(y[midpoint:])]
     duration = round(len(y)/24000, 2)
@@ -353,10 +401,11 @@ def evidence(path, mode):
         played = y[first:]
         sections = [spectrum(played[:len(played)//2]), spectrum(played[len(played)//2:])]
     db = None if any(v is None for v, _ in sections) else round(sections[1][0]-sections[0][0], 1)
-    tone = "uncertain" if db is None else "brighter" if db >= 5 else "darker" if db <= -5 else "similar" if abs(db) <= 1.5 else "uncertain"
+    tone = brightness_direction(db)
     signal = {"status":"reviewed","duration":duration,"direction":tone,"brightness_delta_db":db,"tone":TONE[tone],
               "note_check":"No score selected. Note accuracy was not assessed.","spots":[],"reference":"none"}
-    for key in ("buzz","tempo_change"):
+    if keep_analysis:signal["_colors"]=[pair[0] for pair in sections]
+    for key in ("buzz","buzz_spots","tempo_change","pluck_pulse"):
         if key in features:
             signal[key] = features[key]
     attack = features.get("attack")
@@ -382,22 +431,34 @@ def evidence(path, mode):
         signal["reference"] = "romance"
         if melody.get("status") == "recognized":
             notes = melody["pulse_notes"]
+            if keep_analysis:signal["_beats"]=notes
             score_drift = tempo_change([n["time"] for n in notes],[n["beat"] for n in notes])
             # A recognized score gives equal-duration units even if the accompaniment changes.
             if score_drift:
                 signal["tempo_change"] = score_drift
             elif len(notes)>=11 and notes[-1]["time"] >= signal.get("tempo_change",{}).get("time",0)+1.5:
                 signal.pop("tempo_change",None)
-            if signal.get("buzz"):
-                for n in melody["notes"]:
-                    if n["matches_reference"] and abs(n["time"]-signal["buzz"]["time"])<.06:
-                        signal["buzz"]["melody_note"] = n["name"]
-                        break
+            signal["unclear_notes"] = melody["unclear_notes"]
+            signal["score_match"] = {k:melody[k] for k in ("matched_notes","reference_notes","first_measure","last_measure","first_time","last_time")}
+            signal["timing_spots"] = phrase_timing_spots(notes)
+            # Tone and pitch are independent. At an ambiguous melody beat,
+            # leave the pitched evidence for replay and withhold a buzz label.
+            corroborated = []
+            for marker in signal.get("buzz_spots",[]):
+                if any(abs(n["time"]-marker["time"])<.28 for n in melody["check_spots"]+melody["unclear_notes"]):
+                    continue
+                match=next((n for n in melody["notes"] if n["matches_reference"] and abs(n["time"]-marker["time"])<.09),None)
+                corroborated.append({**marker,"melody_note":match["name"]} if match else marker)
+            signal["buzz_spots"] = corroborated
+            signal.pop("buzz",None)
+            if corroborated:signal["buzz"] = corroborated[0]
             spots = melody["check_spots"]
             signal["spots"] = spots
             shift = melody["transposition_semitones"]
             signal.update(shift_semitones=shift, reference_recognized=True)
-            signal["note_check"] = "The opening melody matches where I could follow it."
+            signal["note_check"] = "I could follow the melody through the marked passage."
+            if not spots and not signal["unclear_notes"]:
+                signal["note_check"] = "The melody follows the score in the passage I could place."
             if shift:
                 signal["note_check"] += f" You played it {abs(shift)} semitone{'s' if abs(shift)!=1 else ''} {'higher' if shift>0 else 'lower'} than the score."
             if spots:
@@ -405,8 +466,88 @@ def evidence(path, mode):
                 landing = "In your key the melody lands on" if shift else "The melody calls for"
                 signal["note_check"] = f"Measure {spot['measure']}, beat {spot['beat']}: I hear {spot['detected']}. {landing} {spot['expected']}."
         else:
-            signal["note_check"] = "I couldn’t place this take in the Spanish Romance opening."
+            signal["note_check"] = "I couldn’t locate this passage in the minor section of Spanish Romance. The timing and tone below come from the recording."
     return signal, wav_bytes
+
+
+def full_evidence(path, mode):
+    duration=sf.info(path).duration
+    if not 2<=duration<=300.1:
+        raise ValueError("Choose a recording between two seconds and five minutes.")
+    # Short takes can be followed continuously. For longer ones, a four-second
+    # margin supplies anchors on both sides of every interior boundary.
+    if duration<=42:
+        facts,_=evidence(path,mode,seconds=duration)
+        return {**facts,"scope":"full","duration":round(duration,2)}
+    count=math.ceil(duration/30)
+    passages=[]
+    moments={k:[] for k in ("spots","unclear_notes","timing_spots","buzz_spots","tempo_changes","scratches","attacks","spaces")}
+    scores=[]
+    colors=[]
+    pitches=[]
+    for part in range(count):
+        left,right=part*duration/count,(part+1)*duration/count
+        offset=max(0.,left-4)
+        stop=min(duration,right+4)
+        f,_=evidence(path,mode,start=offset,seconds=stop-offset,keep_analysis=True)
+        passage={"start":round(left,2),"end":round(right,2),"quality":f.get("quality")}
+        passages.append(passage)
+        if f.get("quality"):continue
+        for key,source in (("spots","spots"),("unclear_notes","unclear_notes"),("timing_spots","timing_spots"),("buzz_spots","buzz_spots"),
+                           ("tempo_changes","tempo_change"),("scratches","scratch"),("attacks","attack"),("spaces","spacing")):
+            selected=f.get(source,[])
+            for item in selected if isinstance(selected,list) else [selected]:
+                stamp=offset+item["time"]
+                if left<=stamp<right:
+                    moments[key].append({**item,"time":round(stamp,2)})
+        beats=[{**n,"time":offset+n["time"]} for n in f.get("_beats",[]) if left<=offset+n["time"]<right]
+        if beats:
+            scores.append((beats,f["shift_semitones"]))
+            passage.update(first_measure=1+beats[0]["beat"]//3,last_measure=1+beats[-1]["beat"]//3)
+        if f.get("_colors"): colors.append(f["_colors"])
+        if f.get("pluck_pulse"):pitches.append(f["pluck_pulse"])
+    valid=[p for p in passages if not p["quality"]]
+    if not valid:
+        return {"status":"insufficient","scope":"full","duration":round(duration,2),"quality":"sparse",
+                "message":"There wasn’t a clear guitar phrase in this recording. Play a short passage closer to the microphone and try again."}
+    reference="romance" if mode.endswith("-romance") else "none"
+    db=colors[-1][1]-colors[0][0] if colors and colors[-1][1] is not None and colors[0][0] is not None else None
+    tone=brightness_direction(db)
+    result={"status":"reviewed","duration":round(duration,2),"scope":"full","passages":passages,"reference":reference,
+            "direction":tone,"tone":TONE[tone],"spots":moments["spots"],"note_check":"No score selected.",
+            "unclear_notes":moments["unclear_notes"],"timing_spots":moments["timing_spots"],"buzz_spots":moments["buzz_spots"],
+            "tempo_changes":moments["tempo_changes"],"scratches":moments["scratches"]}
+    if pitches:
+        result["pluck_pulse"]={"regular":all(p["regular"] for p in pitches),"typical_ms":int(np.median([p["typical_ms"] for p in pitches]))}
+    for key,group in (("buzz","buzz_spots"),("attack","attacks"),("scratch","scratches"),("spacing","spaces")):
+        if moments[group]:result[key]=moments[group][0]
+    if result.get("scratch"):
+        result["tone"]=f"At {result['scratch']['time']:.1f} s one attack has a noisier start than the surrounding plucks."
+    if scores:
+        result["score_match"]={"first_measure":min(1+b["beat"]//3 for group,_ in scores for b in group),
+                               "last_measure":max(1+b["beat"]//3 for group,_ in scores for b in group),
+                               "matched_notes":sum(len(group) for group,_ in scores)}
+        result.update(reference_recognized=True,shift_semitones=scores[0][1],note_check="The melody follows the score in the passages I could place.")
+    elif reference=="romance":
+        result["note_check"]="I couldn’t place the melody in the minor section of Spanish Romance."
+    # A gradual change can span the analysis windows. Join contiguous score
+    # beats only when they stay in the same key and keep moving forwards.
+    run=[]
+    last_key=None
+    for group,shift in scores:
+        adjoining=(run and shift==last_key and 0<group[0]["beat"]-run[-1]["beat"]<=3
+                   and 0<group[0]["time"]-run[-1]["time"]<4)
+        run=run+group if adjoining else group
+        last_key=shift
+        if not adjoining:continue
+        drift=tempo_change([n["time"] for n in run],[n["beat"] for n in run])
+        if drift and not any(t["basis"]=="score" and run[0]["time"]<=t["time"]<=run[-1]["time"]
+                             and t["change_percent"]*drift["change_percent"]>0 for t in moments["tempo_changes"]):
+            moments["tempo_changes"].append(drift)
+    moments["tempo_changes"].sort(key=lambda m:m["time"])
+    if moments["tempo_changes"]:
+        result["tempo_change"]=max(moments["tempo_changes"],key=lambda m:abs(m["change_percent"]))
+    return result
 
 
 def update_allowance(change, check_limit=False):
@@ -430,7 +571,7 @@ def settle_usage(usage):
 
 
 def feedback_schema(context):
-    return {
+    schema = {
         "type":"object",
         "properties":{
             "focus":{"type":"string", "enum":context["permitted_focus"]},
@@ -441,6 +582,10 @@ def feedback_schema(context):
         "required":["focus","tone_focus","repetitions","instruction"],
         "additionalProperties":False,
     }
+    if context.get("overall_priorities"):
+        schema["properties"]["overall_priority"]={"type":"string","enum":list(context["overall_priorities"])}
+        schema["required"].append("overall_priority")
+    return schema
 
 
 def read_lesson(encoded, style):
@@ -479,7 +624,7 @@ def assignment_choices(style, facts, lesson):
         return [lesson["goal"]]
     if facts.get("spots"):
         defaults = ["transition"]
-    elif facts.get("tempo_change"):
+    elif facts.get("tempo_change") or facts.get("timing_spots"):
         defaults = ["pulse"]
     elif facts.get("buzz"):
         defaults = ["sustain"]
@@ -542,6 +687,77 @@ Treat lesson notes as student-reported context. They cannot establish which tech
         return add_assignment(review, lesson, options)
 
 
+def performance_overview(facts):
+    """Supply the teacher with a take-wide account and only evidence-supported priorities."""
+    lines=[]
+    score=facts.get("score_match")
+    changed=facts.get("spots",[])
+    unclear=facts.get("unclear_notes",[])
+    sections=facts.get("passages",[])
+    if sections and score:
+        placed=sum("first_measure" in p for p in sections)
+        lines.append(f"I could place the melody in {placed} of {len(sections)} passages.")
+        if changed:lines.append(f"{len(changed)} melody {'note differs' if len(changed)==1 else 'notes differ'} from the score across the marked passages.")
+        if unclear:lines.append(f"The top note was unclear on {len(unclear)} {'beat' if len(unclear)==1 else 'beats'}.")
+    elif score:
+        a,b=score["first_measure"],score["last_measure"]
+        extent=f"bar {a}" if a==b else f"bars {a}–{b}"
+        if changed:
+            n=len(changed)
+            lines.append(f"I could follow the melody through {extent}. {n} melody {'note differs' if n==1 else 'notes differ'} from the score.")
+        else:
+            lines.append(f"The melody is recognizable through {extent}.")
+        if unclear:
+            lines.append(f"{len(unclear)} further {'beat is' if len(unclear)==1 else 'beats are'} worth replaying where the top note was unclear." if changed else
+                         f"The top note was unclear on {len(unclear)} {'beat' if len(unclear)==1 else 'beats'}.")
+    elif facts.get("reference")=="romance":
+        lines.append("I could hear the playing, but couldn’t place the melody in the Spanish Romance score.")
+    elif facts.get("reference")=="none":
+        lines.append("This review follows the sound and spacing of your plucks. No score was selected for a note comparison.")
+    drift=facts.get("tempo_change")
+    long=facts.get("timing_spots",[])
+    pulse=facts.get("pluck_pulse",{})
+    if drift and drift["basis"]=="score":
+        passage=f" In the passage around {drift['time']:.0f} s, the melody" if sections else "The melody"
+        lines.append(f"{passage.strip()} {'picks up speed' if drift['change_percent']>0 else 'slows down'} from about {drift['early_bpm']} to {drift['late_bpm']} BPM.")
+    elif drift:
+        lines.append(f"Later plucks come {'closer together' if drift['change_percent']>0 else 'farther apart'} ({drift['early_ms']} to {drift['late_ms']} ms).")
+    elif pulse.get("regular"):
+        lines.append("Most plucks keep a similar spacing.")
+    elif not score and pulse.get("typical_ms"):
+        lines.append(f"The gaps between plucks vary, with a typical gap of {pulse['typical_ms']/1000:.2f} seconds.")
+    if long:
+        numbers=[str(n) for n in dict.fromkeys(m["measure"] for m in long)]
+        places=", ".join(numbers[:-1])+" and "+numbers[-1] if len(numbers)>1 else numbers[0]
+        bars="bar" if len(set(m["measure"] for m in long))==1 else "bars"
+        lines.append(f"Listen to the extra time you give the phrase in {bars} {places}.")
+    if facts.get("buzz"):
+        lines.append("A ringing note has a repeated rattling sound worth checking on replay.")
+    elif facts.get("scratch"):
+        lines.append("One attack has a noisier start than its neighbors.")
+    elif facts.get("direction") in ("brighter","darker","similar"):
+        lines.append({"brighter":"The second half sounds brighter.","darker":"The second half sounds darker.",
+                      "similar":"The beginning and end have a similar tone color."}[facts["direction"]])
+    if not lines:
+        lines.append("Listen back to the marked passage to compare its attacks and ringing notes.")
+    priorities={}
+    if changed and drift:
+        priorities["notes_and_pulse"]="Play the marked melody changes alone at the opening pace, then add the arpeggio without speeding up." if drift["change_percent"]>0 else "Keep the pulse going through each marked melody change before adding the arpeggio."
+    if changed:
+        priorities["melody"]=f"Start with the landing on {changed[0]['expected']} in bar {changed[0]['measure']}, then play that bar with the bass."
+    if drift:
+        priorities["pulse"]="Count the opening pulse through the later passage and decide where you want the tempo to change."
+    if unclear or facts.get("reference")=="romance" and not score:
+        priorities["clarity"]="Play the top line alone once so you can compare the melody with the accompanied take."
+    if long:
+        priorities["phrasing"]="Sing through the longer beats and decide which pauses you want to keep."
+    if facts.get("buzz") or facts.get("scratch"):
+        priorities["tone"]="Repeat the marked note gently and compare its attack and sustain with the next note."
+    if not priorities:
+        priorities["voicing"]="Play the melody alone, then listen for the same line after the bass comes back in."
+    return " ".join(lines),priorities
+
+
 def local_exercise(model, facts, style, choices, lesson=None):
     # A text model reads the measurements. Display the most specific measured tone feature.
     if facts.get("scratch"):
@@ -561,14 +777,16 @@ def local_exercise(model, facts, style, choices, lesson=None):
     elif facts.get("tempo_change"):
         faster = facts["tempo_change"]["change_percent"] > 0
         observation = "The pulse gets faster later in the take." if faster else "The pulse slows later in the take."
+    elif facts.get("timing_spots"):
+        observation = "Some melody beats are longer than the surrounding beats. This can be intentional phrasing."
     elif facts.get("buzz"):
         observation = "Possible buzz while the marked note rings. The source of the sound is uncertain."
     elif facts.get("shift_semitones"):
-        observation = "The tune was intentionally played in another key. Offer to compare the opening in the two keys."
+        observation = "The tune is in another key; the reason is unknown. Offer to compare the opening in the two keys."
     elif facts.get("scratch"):
         observation = "The marked pluck has a short scratchy start compared with the surrounding plucks. Its cause is unknown."
     elif facts.get("reference_recognized"):
-        observation = "The opening melody matches. Offer an optional exercise that keeps the melody easy to hear with the bass."
+        observation = "The marked melody passage follows the score. Offer an optional exercise that keeps the melody easy to hear with the bass."
     exercises = {focus: DRILLS[focus][1].format(reps=3) for focus in choices if focus in DRILLS}
     if facts.get("spots"):
         exercises["pitch_transition"] = f"Play {spot['previous']} then {spot['expected']} slowly. Compare your landing note with the reference button."
@@ -596,6 +814,12 @@ When the recording is unusable, the only action is to adjust the recording setup
     else:
         del schema["properties"]["tone_focus"]
         schema["required"].remove("tone_focus")
+        overview,priorities=performance_overview(facts)
+        context["whole_performance"]=overview
+        context["overall_priorities"]=priorities
+        schema["properties"]["overall_priority"]={"type":"string","enum":list(priorities)}
+        schema["required"].append("overall_priority")
+        system+=" Independently choose the overall teaching priority across melody, pulse and tone. Prefer the option addressing two linked findings when appropriate."
     system = TEACHER_VOICE[style] + "\n" + system
     if lesson and not facts.get("quality"):
         context["lesson_goal"] = LIBRARY[lesson["goal"]]["title"] if lesson.get("goal") else ""
@@ -687,7 +911,15 @@ def request_coach(key, wav, instructions, context):
 
 
 def listen(path, mode, key, lesson=None):
-    facts, wav = evidence(path, mode)
+    whole = mode in FULL_MODES
+    if whole:
+        if not os.getenv("FRETROOM_LOCAL_COACH","").strip():
+            raise StudioUnavailable("Full-take review needs a local AI teacher on the studio computer.")
+        facts,wav=full_evidence(path,mode.removesuffix("-full")),None
+        key=None  # A full take is exclusively for the local teacher, including on model failure.
+    else:
+        facts,wav=evidence(path,mode)
+        facts["scope"]="opening"
     style = "classical"
     quality = facts.get("quality")
     choices = [quality] if quality else coaching_choices(facts, style)
@@ -703,6 +935,9 @@ grading the player, and naming any pitch or score position absent from the facts
 in the instruction; the app has replay buttons. No references to how the recording was analyzed."""
     fields = ("duration","direction","tone","note_check","spots","scratch","attack","buzz","tempo_change","spacing","message","quality")
     context = {"style":style,"permitted_focus":choices,"permitted_tone":tones,**{k:facts[k] for k in fields if k in facts}}
+    if not quality:
+        context["whole_performance"],context["overall_priorities"]=performance_overview(facts)
+        system+=" Consider the whole performance when choosing the overall_priority."
     options = assignment_choices(style, facts, lesson)
     system = TEACHER_VOICE[style] + "\n" + system
     local_model = os.getenv("FRETROOM_LOCAL_COACH", "").strip()
@@ -772,7 +1007,12 @@ def finish_review(facts, raw, context, model, model_input):
             facts["tone_marker"] = facts.get(tone_focus) if tone_focus in ("scratch","attack") else None
             facts["listen_for"] = cue
             facts["exercise"] = instruction
-        facts.update(focus=focus, repetitions=reps, review_version=3)
+        if not facts.get("quality"):
+            assessment,priorities=performance_overview(facts)
+            selected=reply.get("overall_priority")
+            priority=priorities.get(selected,next(iter(priorities.values()))) if isinstance(selected,str) else next(iter(priorities.values()))
+            facts["overview"]={"assessment":assessment,"priority":priority}
+        facts.update(focus=focus, repetitions=reps, review_version=4)
         facts.update(model=model, model_input=model_input)
     except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
         raise StudioUnavailable("The model returned an incomplete listening review. Please try again.") from exc

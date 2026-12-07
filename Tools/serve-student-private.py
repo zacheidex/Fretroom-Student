@@ -111,11 +111,13 @@ class Demo(BaseHTTPRequestHandler):
             return
         try: length=int(self.headers.get("Content-Length","0"))
         except ValueError: length=0
-        if not 44 <= length <= 8_000_000:
-            self.json_response(413,{"error":"Choose a recording of up to 60 seconds."})
-            return
         if not classical_ready:
             self.json_response(503,{"error":"The classical analysis server is not ready."})
+            return
+        from listening_coach import FULL_MODES
+        full = listening and self.headers.get("X-Fretroom-Teachers") in FULL_MODES
+        if not 44 <= length <= (58_000_000 if full else 8_000_000):
+            self.json_response(413,{"error":"The audio exceeds the size limit for this review."})
             return
         if not work.acquire(blocking=False):
             self.json_response(429,{"error":"Another take is being analyzed. Please try again in a moment."})
@@ -130,7 +132,7 @@ class Demo(BaseHTTPRequestHandler):
                 from listening_coach import listen, read_lesson, MODES, StudioUnavailable
                 from soundfile import LibsndfileError
                 mode = self.headers.get("X-Fretroom-Teachers")
-                if mode not in MODES:
+                if mode not in MODES and mode not in FULL_MODES:
                     raise ValueError("Choose a guitar studio.")
                 lesson = read_lesson(self.headers.get("X-Fretroom-Lesson"), "classical")
                 lesson_digest = hashlib.sha256(json.dumps(lesson, sort_keys=True).encode()).digest()

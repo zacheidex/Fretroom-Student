@@ -3,55 +3,107 @@
     "status": "reviewed",
     "duration": 24.0,
     "direction": "similar",
-    "brightness_delta_db": -0.8,
-    "tone": "I couldn’t make a confident call on tone in this take.",
-    "note_check": "The opening melody matches where I could follow it. You played it 2 semitones higher than the score.",
+    "brightness_delta_db": -1.0,
+    "tone": "The beginning and end sound about equally bright.",
+    "note_check": "The melody follows the score in the passage I could place. You played it 2 semitones higher than the score.",
     "spots": [],
     "reference": "romance",
+    "pluck_pulse": {
+      "attacks": 106,
+      "typical_ms": 195,
+      "regular": false
+    },
     "spacing": {
       "time": 0.17,
       "gap_ms": 640,
       "typical_ms": 195
     },
+    "unclear_notes": [],
+    "score_match": {
+      "matched_notes": 39,
+      "reference_notes": 39,
+      "first_measure": 1,
+      "last_measure": 13,
+      "first_time": 0.16,
+      "last_time": 23.11
+    },
+    "timing_spots": [
+      {
+        "time": 21.073,
+        "measure": 12,
+        "beat": 3,
+        "gap_ms": 872,
+        "usual_ms": 569
+      }
+    ],
+    "buzz_spots": [],
     "shift_semitones": 2,
     "reference_recognized": true,
+    "scope": "opening",
     "tone_marker": null,
-    "listen_for": "Sing the opening three melody notes with playback. Listen for their shape as you move the same phrase between keys.",
-    "exercise": "Play the opening phrase once in your current key, then once in the written key, and listen for which mood fits best.",
-    "focus": "change_key",
-    "repetitions": 4,
-    "review_version": 2,
-    "model": "gpt-realtime-2.1",
+    "listen_for": "Compare the pulse at the beginning and end of the marked passage.",
+    "exercise": "Play the passage with a click 3 times. Aim for the same spacing at the end as at the start.",
+    "overview": {
+      "assessment": "The melody is recognizable through bars 1–13. Listen to the extra time you give the phrase in bar 12. The beginning and end have a similar tone color.",
+      "priority": "Sing through the longer beats and decide which pauses you want to keep."
+    },
+    "focus": "steady_pulse",
+    "repetitions": 3,
+    "review_version": 4,
+    "model": "qwen3:14b",
+    "model_input": "measured-audio",
     "audio_sha256": "f96710019616c41c2c445f57359263d271809d40b8cff749942430c38f409c41"
   },
   "note-example": {
     "status": "reviewed",
     "duration": 9.51,
     "direction": "similar",
-    "brightness_delta_db": -0.7,
-    "tone": "I couldn’t make a confident call on tone in this take.",
+    "brightness_delta_db": -1.0,
+    "tone": "The beginning and end sound about equally bright.",
     "note_check": "Measure 2, beat 3: I hear G♯4. The melody calls for G4.",
     "spots": [
       {
         "time": 3.88,
         "measure": 2,
         "beat": 3,
-        "previous": "A4",
         "expected": "G4",
+        "previous": "A4",
         "detected": "G♯4",
-        "label": "Possible note to check"
+        "label": "Melody note to check"
       }
     ],
     "reference": "romance",
+    "pluck_pulse": {
+      "attacks": 46,
+      "typical_ms": 235,
+      "regular": false
+    },
+    "unclear_notes": [],
+    "score_match": {
+      "matched_notes": 11,
+      "reference_notes": 12,
+      "first_measure": 1,
+      "last_measure": 4,
+      "first_time": 0.31,
+      "last_time": 8.16
+    },
+    "timing_spots": [],
+    "buzz_spots": [],
     "shift_semitones": 0,
     "reference_recognized": true,
+    "scope": "opening",
     "tone_marker": null,
     "listen_for": "Replay the flagged transition. Sing the expected melody note, then listen for the pitch the guitar lands on.",
-    "exercise": "From A4, play G4 next—aim for the lower note, not G sharp, and repeat that two-note move slowly.",
+    "exercise": "Play A4 then G4 slowly. Compare your landing note with the reference button.",
+    "overview": {
+      "assessment": "I could follow the melody through bars 1–4. 1 melody note differs from the score. The beginning and end have a similar tone color.",
+      "priority": "Start with the landing on G4 in bar 2, then play that bar with the bass."
+    },
     "focus": "pitch_transition",
-    "repetitions": 4,
-    "review_version": 2,
-    "model": "gpt-realtime-2.1",
+    "repetitions": 3,
+    "review_version": 4,
+    "model": "qwen3:14b",
+    "model_input": "measured-audio",
     "audio_sha256": "8662c2379556e41399bfb3eb3a109b6d74511cff11c1d4e35a3e0e7301ea6816"
   }
 }

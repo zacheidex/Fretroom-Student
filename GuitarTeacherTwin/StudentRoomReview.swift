@@ -1,7 +1,7 @@
 #if os(iOS)
 import Foundation
 
-// The user enters the studio address on their own device. The opening WAV and selected lesson context
+// The user enters the studio address on their own device. The selected audio and selected lesson context
 // are uploaded. Resolve the short link before sending any audio.
 enum StudentRoomReview {
     struct Failure: LocalizedError {
@@ -10,12 +10,13 @@ enum StudentRoomReview {
     }
 
     static func request(address: String, teachers: String, audio: Data, lesson: String? = nil) async throws -> [String: Any] {
-        let listening = ["listen-classical","listen-classical-romance"].contains(teachers)
+        let full = ["listen-classical-full","listen-classical-romance-full"].contains(teachers)
+        let listening = full || ["listen-classical","listen-classical-romance"].contains(teachers)
         guard let entry = URL(string: address), let host = entry.host?.lowercased(),
               entry.user == nil, entry.password == nil, entry.query == nil, entry.fragment == nil,
               entry.scheme == "https" || (entry.scheme == "http" && isLocal(host)),
               entry.path == "/studio" || entry.lastPathComponent == "studio.html",
-              audio.count >= 44, audio.count <= 8_000_000, audio.prefix(4) == Data("RIFF".utf8),
+              audio.count >= 44, audio.count <= (full ? 58_000_000 : 8_000_000), audio.prefix(4) == Data("RIFF".utf8),
               !teachers.isEmpty, listening || teachers.split(separator: ",").allSatisfy({ ["jun","maya","theo","sora"].contains(String($0)) })
         else { throw Failure(reason: "Enter a private studio address ending in /studio or /studio.html.") }
 
@@ -33,7 +34,7 @@ enum StudentRoomReview {
         var req = URLRequest(url: endpoint)
         req.httpMethod = "POST"
         req.httpBody = audio
-        req.timeoutInterval = 180
+        req.timeoutInterval = full ? 300 : 180
         req.setValue("audio/wav", forHTTPHeaderField: "Content-Type")
         req.setValue(teachers, forHTTPHeaderField: "X-Fretroom-Teachers")
         if listening, let lesson {

@@ -311,7 +311,8 @@ public class MainActivity extends Activity {
             HttpURLConnection connection=null;
             try{
                 File file=recordings.get(id);if(recordings.info(file).getDouble("duration")<2)throw new ReviewException("Record at least 2 seconds; 15–30 seconds of the opening works best.");
-                byte[] audio=recordings.opening(file);
+                boolean full = teachers.endsWith("-full");
+                byte[] opening = full ? null : recordings.opening(file);
                 String address;
                 try (InputStream in = getAssets().open("private-room.json")) {
                     address = new JSONObject(new String(readAll(in, 16384), StandardCharsets.UTF_8)).getString("url");
@@ -321,11 +322,18 @@ public class MainActivity extends Activity {
                     address=wifiStudioPage();
                 }
                 URL url=new URL(new URL(address),listening ? "api/listen" : "api/analyze");connection=(HttpURLConnection)url.openConnection();
-                connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(8000);connection.setReadTimeout(180000);
+                connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(8000);connection.setReadTimeout(full ? 300000 : 180000);
                 connection.setRequestMethod("POST");connection.setRequestProperty("Content-Type","audio/wav");connection.setRequestProperty("X-Fretroom-Teachers",teachers);
                 if(listening && lesson!=null)connection.setRequestProperty("X-Fretroom-Lesson",lesson);
-                connection.setDoOutput(true);connection.setFixedLengthStreamingMode(audio.length);
-                try(OutputStream out=connection.getOutputStream()){out.write(audio);}
+                connection.setDoOutput(true);connection.setFixedLengthStreamingMode(full ? file.length() : opening.length);
+                try(OutputStream out=connection.getOutputStream()){
+                    if (full) {
+                        try(InputStream input=new FileInputStream(file)){
+                            byte[] buffer=new byte[32768];int count;
+                            while((count=input.read(buffer))!=-1)out.write(buffer,0,count);
+                        }
+                    } else out.write(opening);
+                }
                 int status=connection.getResponseCode();InputStream input=status==200?connection.getInputStream():connection.getErrorStream();
                 JSONObject result;try(InputStream in=input){result=new JSONObject(new String(readAll(in,2000000),StandardCharsets.UTF_8));}
                 if(status!=200)throw new ReviewException(result.optString("error","Review unavailable. Try again later."));
@@ -455,7 +463,7 @@ public class MainActivity extends Activity {
             return recordings.readReview(id, teacher);
         }
         @JavascriptInterface public void analyzeLesson(String id, String teachers, String lesson) {
-            if (teachers != null && teachers.matches("listen-classical(-romance)?") && lesson != null
+            if (teachers != null && teachers.matches("listen-classical(-romance)?(-full)?") && lesson != null
                     && lesson.length() <= 4096 && lesson.matches("[A-Za-z0-9+/=]+")) {
                 analyzeTake(id, teachers, lesson);
             } else {
@@ -463,7 +471,7 @@ public class MainActivity extends Activity {
             }
         }
         @JavascriptInterface public void analyze(String id, String teachers) {
-            if (teachers != null && (teachers.matches("(jun|maya|theo|sora)(,(jun|maya|theo|sora)){0,3}") || teachers.matches("listen-classical(-romance)?"))) {
+            if (teachers != null && (teachers.matches("(jun|maya|theo|sora)(,(jun|maya|theo|sora)){0,3}") || teachers.matches("listen-classical(-romance)?(-full)?"))) {
                 analyzeTake(id, teachers, null);
             }
         }

@@ -5,6 +5,7 @@ The reference is the opening minor section of the traditional Spanish Romance.
 """
 from contextlib import redirect_stdout
 import io
+import math
 from pathlib import Path
 import threading
 import tempfile
@@ -45,111 +46,120 @@ def melody_events(path):
                    if strength >= .45 and end-start >= .17], key=lambda event: event["time"])
 
 
-def performance_beats(events, shift, anchor, beat):
-    """Follow exact melody pitches with a moving beat for measuring tempo changes.
-
-    Score slips and substitutions can interrupt a run. They never become new pitch flags.
-    """
-    paths = [(0., anchor, beat, [(0,anchor)])]
-    for index, target in enumerate(ROMANCE[1:]+shift,1):
-        best = {}
-        for cost, last, pulse, pairs in paths:
-            missed = index-pairs[-1][0]
-            if missed<=3:
-                best_key = (last, round(pulse,2))
-                proposal = (cost+1.35,last,pulse,pairs)
-                if best_key not in best or best[best_key][0]>proposal[0]:
-                    best[best_key] = proposal
-            for event in events:
-                dt = (event["time"]-last)/missed
-                if dt > pulse*1.65:
-                    break
-                if dt < pulse*.55 or event["midi"]!=target:
-                    continue
-                time = event["time"]
-                penalty = 2*abs(np.log(dt/pulse)) + .2*(1-event["strength"])
-                paced = .55*pulse+.45*dt
-                key = (time,round(paced,2))
-                proposal = (cost+penalty,time,paced,pairs+[(index,time)])
-                if key not in best or best[key][0]>proposal[0]:
-                    best[key] = proposal
-        if not best:
+def score_anchors(events, bpm):
+    """Trace locally paced runs of matching pitches, allowing steps over unplayed or unclear beats."""
+    times = [e["time"] for e in events]
+    pitches = np.array([e["midi"] for e in events])
+    solutions = []
+    for shift in range(-5,6):
+        rows = []
+        paths = []
+        for index,target in enumerate(ROMANCE+shift):
+            row = {}
+            for j in np.flatnonzero(pitches==target):
+                t = times[j]
+                # Start partway through the score when the recording starts mid-phrase.
+                best = (1.,None,None)
+                for step in range(1,min(index,4)+1):
+                    for prev,(value,old_beat,_) in rows[index-step].items():
+                        gap = (t-times[prev])/step
+                        if not .26<=gap<=1.55:
+                            continue
+                        if old_beat:
+                            change = abs(math.log(gap/old_beat))
+                            if change>.58:continue
+                        else:
+                            change = .25*abs(math.log(gap/(60/bpm))) if bpm else 0.
+                        score = value+1.45-.49*(step-1)-1.7*change
+                        if score>best[0]:
+                            pulse = .55*old_beat+.45*gap if old_beat else gap
+                            best = (score,pulse,(index-step,prev))
+                row[j] = best
+                paths.append((best[0],index,j))
+            rows.append(row)
+        # Compare different placements, ignoring alternate tails of the same path.
+        for value,i,j in sorted(paths,reverse=True)[:12]:
+            pairs = []
+            while True:
+                pairs.append((i,events[j]))
+                parent=rows[i][j][2]
+                if parent is None:break
+                i,j=parent
+            pairs.reverse()
+            span=pairs[-1][0]-pairs[0][0]+1
+            coverage = len(pairs)/span
+            if len(pairs)<8 or coverage<(.80 if len(pairs)<12 else .65) or len({e["midi"] for _,e in pairs})<3:
+                continue
+            # A chance subsequence in unrelated music may skip many loud top-line notes.
+            first,last=pairs[0][1]["time"],pairs[-1][1]["time"]
+            if len(pairs)<13 and (last-first)<.60*(times[-1]-times[0]):
+                continue
+            treble=[e for e in events if first-.05<=e["time"]<=last+.05 and
+                    e["midi"]>=int(ROMANCE.min()+shift)-1 and e["strength"]>=.52]
+            covered=sum(any(abs(e["time"]-a["time"])<.16 for _,a in pairs) for e in treble)
+            if treble and covered/len(treble)<.48:
+                continue
+            score=value+.12*len(pairs)-.04*pairs[0][0]
+            solutions.append((score,shift,pairs))
             break
-        paths = sorted(best.values(),key=lambda p:p[0])[:24]
-    pairs=min(paths,key=lambda p:p[0])[3]
-    return [{"beat":i,"time":round(t,3)} for i,t in pairs]
+    if not solutions:
+        return None
+    solutions.sort(key=lambda s:-s[0])
+    if len(solutions)>1 and solutions[0][0]-solutions[1][0]<1.8:
+        return None
+    _,shift,pairs=solutions[0]
+    return shift,pairs
+
+
+def between_anchors(events, pairs, shift):
+    """Identify substitutions inside timed, pitch-supported boundaries. Silence alone cannot prove an omission."""
+    spots,unclear=[],[]
+    periods=np.diff([e["time"] for _,e in pairs])/np.diff([i for i,_ in pairs])
+    for k,((left,a),(right,b)) in enumerate(zip(pairs,pairs[1:])):
+        step=right-left
+        if step==1:continue
+        beat=periods[k]
+        neighbors=[p for j,p in enumerate(periods) if 0<abs(j-k)<=3]
+        if not neighbors or abs(math.log(beat/np.median(neighbors)))>.30:continue
+        for i in range(left+1,right):
+            t=a["time"]+(i-left)*beat
+            target=int(ROMANCE[i])+shift
+            window=min(.19,.31*beat)
+            nearby=[e for e in events if abs(e["time"]-t)<=window]
+            if any(e["midi"]==target and e["end"]>=t+.06 and e["time"]<=t+window
+                   and e["time"]>=t-.52*beat for e in events):
+                continue
+            viable=[e for e in nearby if e["strength"]>=.49 and e["end"]-e["time"]>=min(.20,.35*beat)
+                    and abs(e["midi"]-target)<=7 and e["midi"]!=target]
+            where={"time":round(t,2),"measure":1+i//3,"beat":1+i%3,"expected":note_name(target),
+                   "previous":note_name(int(ROMANCE[i-1])+shift)}
+            if viable:
+                viable.sort(key=lambda e:(abs(e["time"]-t)/beat-.35*e["strength"]))
+                heard=viable[0]
+                # Multiple distinct simultaneous candidates make the treble voice ambiguous.
+                if not any(e["midi"]!=heard["midi"] and e["strength"]>=heard["strength"]-.03 for e in viable[1:]):
+                    spots.append({**where,"time":round(heard["time"],2),"detected":note_name(heard["midi"]),
+                                  "label":"Melody note to check"})
+                    continue
+            unclear.append({**where,"label":"Melody note unclear"})
+    return spots,unclear
 
 
 def match_opening(events, bpm, duration):
-    """Conservative alignment with key/tempo search; extra accompaniment is not penalized as mistakes."""
-    if len(events) < 8 or bpm is None:
-        return {"status": "uncertain", "reason": "Not enough clear melody notes to follow the opening."}
-    candidates = []
-    # Re-estimate the whole excerpt's pulse; do not score expressive timing against a metronome.
-    for shift in range(-5, 6):
-        first = [event for event in events if event["midi"] == ROMANCE[0]+shift and event["time"] < 8]
-        if not first:
-            continue
-        origin = first[0]["time"]
-        for tempo in np.linspace(bpm*.82, bpm*1.18, 13):
-            beat = 60/tempo
-            count = min(len(ROMANCE), max(0, int((duration-origin-.15)/beat)+1))
-            if count < 8:
-                continue
-            selected = [event for event in events if event["time"] <= origin+(count-.25)*beat]
-            n, m = count, len(selected)
-            cost = np.zeros((n+1,m+1))
-            step = np.zeros((n+1,m+1),dtype=np.uint8)
-            cost[:,0] = np.arange(n+1)*.9
-            step[1:,0] = 1
-            cost[0,:] = np.arange(m+1)*.08
-            step[0,1:] = 2
-            for i in range(1,n+1):
-                target = ROMANCE[i-1]+shift
-                for j in range(1,m+1):
-                    event = selected[j-1]
-                    distance = abs(event["midi"]-target)
-                    timing = abs(event["time"]-origin-(i-1)*beat)/beat
-                    pair = cost[i-1,j-1]+min(1.6,distance*.7)+min(1.8,timing*.4)
-                    options = (pair,cost[i-1,j]+.9,cost[i,j-1]+.08)
-                    choice = int(np.argmin(options))
-                    cost[i,j],step[i,j] = options[choice],choice
-            pairs=[]
-            i,j=n,m
-            while i or j:
-                action=step[i,j]
-                if action==0:
-                    i-=1;j-=1;pairs.append((i,selected[j]))
-                elif action==1:
-                    i-=1
-                else:
-                    j-=1
-            pairs.reverse()
-            exact=sum(event["midi"]==ROMANCE[index]+shift for index,event in pairs)
-            candidates.append((cost[n,m]/n,exact/n,shift,float(tempo),pairs,n,beat))
-    if not candidates:
-        return {"status":"uncertain","reason":"The recording may start later in the piece, or the melody is not clear enough."}
-    best=min(candidates,key=lambda candidate:candidate[0])
-    _,coverage,shift,tempo,pairs,count,beat=best
-    if coverage < .65 or len(pairs)<8:
-        return {"status":"uncertain","reason":"I could not reliably follow the opening melody over the accompaniment."}
-    matched={index:event for index,event in pairs if event["midi"]==ROMANCE[index]+shift}
-    spots=[]
-    for index,event in pairs:
-        target=int(ROMANCE[index])+shift
-        if event["midi"]==target or event["strength"]<.55 or index-1 not in matched or index+1 not in matched:
-            continue
-        if any(other["midi"]==target and abs(other["time"]-event["time"])<beat*.5 for other in events):
-            continue
-        # The opening has one melody note per quarter-note beat in 3/4.
-        spots.append({"time":round(event["time"],2),"measure":1+index//3,"beat":1+index%3,
-                      "previous":note_name(int(ROMANCE[index-1])+shift),"expected":note_name(target),
-                      "detected":note_name(event["midi"]),"label":"Possible note to check"})
-    pulse_notes = performance_beats(events,shift,matched[0]["time"],beat) if 0 in matched else []
-    return {"status":"recognized","pulse_notes":pulse_notes,"transposition_semitones":shift,"matched_notes":len(matched),
-            "reference_notes":count,"estimated_bpm":round(tempo),"check_spots":spots[:3],
-            "notes":[{"time":round(event["time"],2),"name":note_name(event["midi"]),
-                      "matches_reference":event["midi"]==int(ROMANCE[index])+shift} for index,event in pairs]}
+    placement=score_anchors(events,bpm) if len(events)>=7 else None
+    if not placement:
+        return {"status":"uncertain","reason":"I couldn’t follow enough consecutive melody pitches to locate this passage in the minor section."}
+    shift,pairs=placement
+    spots,unclear=between_anchors(events,pairs,shift)
+    periods=np.diff([e["time"] for _,e in pairs])/np.diff([i for i,_ in pairs])
+    notes=[{"time":round(e["time"],2),"name":note_name(e["midi"]),"matches_reference":True} for _,e in pairs]
+    notes.extend({"time":s["time"],"name":s["detected"],"matches_reference":False} for s in spots)
+    start,end=pairs[0][0],pairs[-1][0]
+    return {"status":"recognized","transposition_semitones":shift,"matched_notes":len(pairs),"reference_notes":end-start+1,
+            "estimated_bpm":round(60/np.median(periods)),"check_spots":spots,"unclear_notes":unclear,
+            "first_measure":1+start//3,"last_measure":1+end//3,"first_time":round(pairs[0][1]["time"],2),
+            "last_time":round(pairs[-1][1]["time"],2),"notes":sorted(notes,key=lambda n:n["time"]),
+            "pulse_notes":[{"beat":i,"time":round(e["time"],3)} for i,e in pairs]}
 
 
 def analyze_file(path, *, include_melody=True):

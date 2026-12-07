@@ -35,7 +35,7 @@ uninstalling.
 
 ## Classical teaching twin and lesson notes
 
-Open **Studio** and record a passage with Jun Park. A connected studio reviews the opening 30 seconds. Tap a marked time to replay a pitch change, possible buzz or a change of pace. In Spanish Romance, the score supports a comparison in BPM. Without a score, the review reports the spacing between plucks.
+Open **Studio** and record a passage with Jun Park. A connected studio reviews the opening 30 seconds. For longer recordings, tap **Review full take · local AI** to check up to five minutes. Read **Overall feedback**, then tap a marked time to replay a pitch change, unclear melody note, possible buzz or change of pace. In Spanish Romance, the score supports a comparison in BPM. Without a score, the review reports the spacing between plucks.
 
 Tap **Open drill** on an assignment, or **Practice** beside an observation. In single-note drills, tap a tile for the target sound and play it after calibration. The microphone checks the pitch and advances on a match. P–I–M–A, tremolo and pulse practice follow your detected plucks. The metronome is optional.
 

@@ -1,5 +1,17 @@
 # Listening review validation
 
+## Multi-moment reviews (0.12.0)
+
+A controlled Spanish Romance phrase used recorded guitar samples with four pitch substitutions, including two consecutive ones, and one omitted melody note. The review placed all four substitutions at the correct beats and marked the omitted note as unclear. A second take began partway through the score after a long lead-in. A scale outside the piece produced no pitch corrections. On a separate human performance, all three independently pitch-shifted notes were localized with the correct heard and expected pitches. The unedited performance received no wrong-note flags.
+
+On an Android emulator, a 48-second take repeated the altered phrase. The automatic review covered the opening. The optional full review listed all eight changed notes and both unclear beats, replayed a marker beyond 42 seconds, and opened the corresponding D5-to-C5 exercise. The test used a local Qwen teacher. The full-take endpoint requires a local model, including when a cloud provider is configured. The iOS review bridge and browser upload were exercised with both review lengths.
+
+```sh
+python Verification/listening-phrase.test.py
+python Verification/listening-artifacts.test.py
+node Verification/student-room-review.cjs
+```
+
 ## Classical studio (0.11.0)
 
 A controlled take used recorded guitar plucks, three room-noise bursts before the first note, a decaying train of contact impulses on one ringing note, and progressively shorter note intervals. The Android file picker imported the AAC, saved it as a take, and received both a possible-buzz replay marker and a pace marker from the local studio. The buzz marker was within 0.1 seconds of the intervention. A short noise burst on a pluck produced an attack marker instead. The clean and noisy-lead-in controls produced neither fault. Two unedited human guitar recordings produced no buzz marker. These checks establish selectivity on the tested material. Upper overtones alone cannot identify the physical source of a buzz.

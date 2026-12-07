@@ -99,7 +99,7 @@ local service and restart it; a new private link is then generated.
 
 ## Listen with AI in the student studio
 
-In a connected studio, saving or importing a new take automatically submits its first 30 seconds for AI review. Classical mode checks the opening of Spanish Romance by default. Uncheck the score option for free practice. Previously saved takes can be reviewed individually. A successful review stays on the device and can be reopened offline. The teaching twin receives the exercise focus, tempo and last practiced exercise. Enabling the written-cue option sends one saved goal line to the local studio. Cloud audio requests omit the student’s lesson context.
+In a connected studio, saving or importing a new take automatically submits its first 30 seconds for AI review. For longer takes, **Review full take · local AI** sends up to five minutes to the local teacher. Classical mode compares the minor section of Spanish Romance by default. Uncheck the score option for free practice. Previously saved takes can be reviewed individually. A successful review stays on the device and can be reopened offline. The teaching twin receives the exercise focus, tempo and last practiced exercise. Enabling the written-cue option sends one saved goal line to the local studio. Cloud audio requests omit the student’s lesson context.
 
 For a local teacher, install Ollama on the studio computer and pull the model once:
 

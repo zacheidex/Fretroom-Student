@@ -105,7 +105,7 @@ private struct StudentRoomWebView: UIViewRepresentable {
             case "review":
                 guard let id = fields["id"] as? Int, let address = fields["address"] as? String,
                       let teachers = fields["teachers"] as? String, let raw = fields["audio"] as? String,
-                      raw.utf8.count <= 11_000_000, let bytes = Data(base64Encoded: raw) else { return }
+                      raw.utf8.count <= (teachers.hasSuffix("-full") ? 78_000_000 : 11_000_000), let bytes = Data(base64Encoded: raw) else { return }
                 let lesson = fields["lesson"] as? String
                 Task { [weak self] in
                     var args: [String: Any] = ["id": id, "result": NSNull(), "error": NSNull()]

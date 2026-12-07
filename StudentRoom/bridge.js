@@ -185,7 +185,7 @@
   const reader=new FileReader();
   const encoded=await new Promise((resolve,reject)=>{reader.onload=()=>resolve(reader.result.split(",")[1]);reader.onerror=reject;reader.readAsDataURL(blob);});
   return new Promise((resolve,reject)=>{
-   const id=++reviewId,timer=setTimeout(()=>{reviewJobs.delete(id);reject(Error("The private studio timed out."));},190000);
+   const id=++reviewId,timer=setTimeout(()=>{reviewJobs.delete(id);reject(Error("The private studio timed out."));},teachers.endsWith("-full")?310000:190000);
    reviewJobs.set(id,{resolve,reject,timer});apple.postMessage({action:"review",id,address,teachers,...(lesson?{lesson}:{}),audio:encoded});
   });
  }
@@ -215,13 +215,16 @@
    const here=location.pathname.endsWith("/studio.html") && /^https?:$/.test(location.protocol);
    const address=apple ? document.getElementById("studioAddress").value.trim() : "";
    if(here || address){
-    const clip=new Blob([t.blob.slice(44,44+Math.round(30*t.rate)*2)]);
-    const header=await t.blob.slice(0,44).arrayBuffer(),v=new DataView(header);
-    v.setUint32(4,clip.size+36,true);v.setUint32(40,clip.size,true);
-    const wavOpening=new Blob([header,clip],{type:"audio/wav"});
-    if(address)result=await appleReview(wavOpening,address,teachers,lesson);
+    let audio=t.blob;
+    if(!teachers.endsWith("-full")){
+     const clip=t.blob.slice(44,44+Math.round(30*t.rate)*2);
+     const header=await t.blob.slice(0,44).arrayBuffer(),v=new DataView(header);
+     v.setUint32(4,clip.size+36,true);v.setUint32(40,clip.size,true);
+     audio=new Blob([header,clip],{type:"audio/wav"});
+    }
+    if(address)result=await appleReview(audio,address,teachers,lesson);
     else {
-    const res=await fetch(teachers.startsWith("listen-")?"./api/listen":"./api/analyze",{method:"POST",headers:{"Content-Type":"audio/wav","X-Fretroom-Teachers":teachers,...(lesson?{"X-Fretroom-Lesson":lesson}:{})},body:wavOpening});
+    const res=await fetch(teachers.startsWith("listen-")?"./api/listen":"./api/analyze",{method:"POST",headers:{"Content-Type":"audio/wav","X-Fretroom-Teachers":teachers,...(lesson?{"X-Fretroom-Lesson":lesson}:{})},body:audio});
     const data=await res.json();if(!res.ok)throw Error(data.error||"The studio could not review this take.");result=data;
     }
    }else throw Error("Connect a studio to compare the melody.");

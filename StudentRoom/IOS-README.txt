@@ -18,5 +18,6 @@ written cue goes to the local studio teacher. Both examples have a prepared AI r
 
 In Private review server, enter your studio URL ending in /studio. A connected
 studio reviews the first 30 seconds automatically using its local AI teacher or OpenAI.
-The classical teacher can identify a note by measure and beat in the Spanish
-Romance opening. Tap its replay button to hear the passage again.
+For a longer recording, choose Review full take to send up to five minutes to the local studio teacher.
+Read Overall feedback, then replay individual moments. With Spanish Romance selected, the teacher
+can identify melody changes by measure and beat in the minor section.
