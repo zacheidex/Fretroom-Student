@@ -143,7 +143,9 @@
  }
  async function start(mode,pattern="pima",bpm=60,click=false){
   if(session||finishing)return;stopPlayer();
-  const s={mode,pattern,bpm,click,sub:pattern==="guided"?1:pattern==="pimami"?3:4,countIn:mode==="practice"?2+(click?120/bpm:0):0,
+  const slow=pattern.endsWith("-slow");
+  if(slow)pattern=pattern.slice(0,-5);
+  const s={mode,pattern,bpm,click,sub:slow||pattern==="guided"?1:pattern==="pimami"?3:4,countIn:mode==="practice"?2+(click?120/bpm:0):0,
    token:++serial,chunks:[],energy:0,measured:0,peak:0,total:0,rate:0,sent:0,pitchIndex:0};session=s;
   try{
    const ac=ctx();await ac.resume();if(session!==s)return;

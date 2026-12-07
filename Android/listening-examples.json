@@ -13,6 +13,175 @@
       "typical_ms": 195,
       "regular": false
     },
+    "pluck_groups": [
+      {
+        "time": 0.17,
+        "kind": "plucks",
+        "typical_ms": 215
+      },
+      {
+        "time": 1.62,
+        "kind": "plucks",
+        "typical_ms": 195
+      },
+      {
+        "time": 2.42,
+        "kind": "plucks",
+        "typical_ms": 165
+      },
+      {
+        "time": 3.12,
+        "kind": "plucks",
+        "typical_ms": 185
+      },
+      {
+        "time": 3.88,
+        "kind": "plucks",
+        "typical_ms": 205
+      },
+      {
+        "time": 4.66,
+        "kind": "plucks",
+        "typical_ms": 175
+      },
+      {
+        "time": 5.37,
+        "kind": "plucks",
+        "typical_ms": 185
+      },
+      {
+        "time": 6.01,
+        "kind": "plucks",
+        "typical_ms": 95
+      },
+      {
+        "time": 6.45,
+        "kind": "plucks",
+        "typical_ms": 215
+      },
+      {
+        "time": 7.38,
+        "kind": "plucks",
+        "typical_ms": 515
+      },
+      {
+        "time": 9.06,
+        "kind": "plucks",
+        "typical_ms": 195
+      },
+      {
+        "time": 10.0,
+        "kind": "plucks",
+        "typical_ms": 180
+      },
+      {
+        "time": 10.71,
+        "kind": "plucks",
+        "typical_ms": 195
+      },
+      {
+        "time": 11.47,
+        "kind": "plucks",
+        "typical_ms": 175
+      },
+      {
+        "time": 12.18,
+        "kind": "plucks",
+        "typical_ms": 205
+      },
+      {
+        "time": 12.95,
+        "kind": "plucks",
+        "typical_ms": 205
+      },
+      {
+        "time": 14.31,
+        "kind": "plucks",
+        "typical_ms": 190
+      },
+      {
+        "time": 15.05,
+        "kind": "plucks",
+        "typical_ms": 175
+      },
+      {
+        "time": 15.76,
+        "kind": "plucks",
+        "typical_ms": 215
+      },
+      {
+        "time": 16.71,
+        "kind": "plucks",
+        "typical_ms": 470
+      },
+      {
+        "time": 18.43,
+        "kind": "plucks",
+        "typical_ms": 195
+      },
+      {
+        "time": 19.38,
+        "kind": "plucks",
+        "typical_ms": 355
+      },
+      {
+        "time": 20.5,
+        "kind": "plucks",
+        "typical_ms": 195
+      },
+      {
+        "time": 21.27,
+        "kind": "plucks",
+        "typical_ms": 220
+      },
+      {
+        "time": 22.36,
+        "kind": "plucks",
+        "typical_ms": 190
+      },
+      {
+        "time": 23.1,
+        "kind": "plucks",
+        "typical_ms": 200
+      }
+    ],
+    "spaces": [
+      {
+        "time": 0.17,
+        "gap_ms": 640,
+        "typical_ms": 195
+      },
+      {
+        "time": 7.38,
+        "gap_ms": 515,
+        "typical_ms": 195
+      },
+      {
+        "time": 8.09,
+        "gap_ms": 590,
+        "typical_ms": 195
+      },
+      {
+        "time": 13.73,
+        "gap_ms": 575,
+        "typical_ms": 195
+      },
+      {
+        "time": 16.97,
+        "gap_ms": 470,
+        "typical_ms": 195
+      },
+      {
+        "time": 17.44,
+        "gap_ms": 725,
+        "typical_ms": 195
+      },
+      {
+        "time": 21.27,
+        "gap_ms": 560,
+        "typical_ms": 195
+      }
+    ],
     "spacing": {
       "time": 0.17,
       "gap_ms": 640,
@@ -27,6 +196,138 @@
       "first_time": 0.16,
       "last_time": 23.11
     },
+    "matched_bars": [
+      {
+        "time": 0.163,
+        "measure": 1,
+        "notes": [
+          "C♯5",
+          "C♯5",
+          "C♯5"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 2.207,
+        "measure": 2,
+        "notes": [
+          "C♯5",
+          "B4",
+          "A4"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 3.891,
+        "measure": 3,
+        "notes": [
+          "A4",
+          "G♯4",
+          "F♯4"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 5.575,
+        "measure": 4,
+        "notes": [
+          "F♯4",
+          "A4",
+          "C♯5"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 7.376,
+        "measure": 5,
+        "notes": [
+          "F♯5",
+          "F♯5",
+          "F♯5"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 9.247,
+        "measure": 6,
+        "notes": [
+          "F♯5",
+          "E5",
+          "D5"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 10.908,
+        "measure": 7,
+        "notes": [
+          "D5",
+          "C♯5",
+          "B4"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 12.546,
+        "measure": 8,
+        "notes": [
+          "B4",
+          "C♯5",
+          "D5"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 14.312,
+        "measure": 9,
+        "notes": [
+          "C♯5",
+          "D5",
+          "C♯5"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 15.974,
+        "measure": 10,
+        "notes": [
+          "F5",
+          "D5",
+          "C♯5"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 18.17,
+        "measure": 11,
+        "notes": [
+          "C♯5",
+          "B4",
+          "A4"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 19.936,
+        "measure": 12,
+        "notes": [
+          "A4",
+          "G♯4",
+          "F♯4"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 21.945,
+        "measure": 13,
+        "notes": [
+          "G♯4",
+          "G♯4",
+          "G♯4"
+        ],
+        "kind": "matched_bar"
+      }
+    ],
     "timing_spots": [
       {
         "time": 21.073,
@@ -37,6 +338,15 @@
       }
     ],
     "buzz_spots": [],
+    "playing_score": {
+      "value": 92,
+      "matched": 39,
+      "pitches": 39,
+      "steady": 32,
+      "beats": 38,
+      "opening_bpm": 103,
+      "unclear": 0
+    },
     "shift_semitones": 2,
     "reference_recognized": true,
     "scope": "opening",
@@ -49,7 +359,7 @@
     },
     "focus": "steady_pulse",
     "repetitions": 3,
-    "review_version": 4,
+    "review_version": 5,
     "model": "qwen3:14b",
     "model_input": "measured-audio",
     "audio_sha256": "f96710019616c41c2c445f57359263d271809d40b8cff749942430c38f409c41"
@@ -78,6 +388,63 @@
       "typical_ms": 235,
       "regular": false
     },
+    "pluck_groups": [
+      {
+        "time": 0.3,
+        "kind": "plucks",
+        "typical_ms": 240
+      },
+      {
+        "time": 1.01,
+        "kind": "plucks",
+        "typical_ms": 240
+      },
+      {
+        "time": 1.97,
+        "kind": "plucks",
+        "typical_ms": 235
+      },
+      {
+        "time": 2.69,
+        "kind": "plucks",
+        "typical_ms": 150
+      },
+      {
+        "time": 3.4,
+        "kind": "plucks",
+        "typical_ms": 170
+      },
+      {
+        "time": 3.98,
+        "kind": "plucks",
+        "typical_ms": 235
+      },
+      {
+        "time": 4.83,
+        "kind": "plucks",
+        "typical_ms": 145
+      },
+      {
+        "time": 5.54,
+        "kind": "plucks",
+        "typical_ms": 165
+      },
+      {
+        "time": 6.14,
+        "kind": "plucks",
+        "typical_ms": 235
+      },
+      {
+        "time": 6.81,
+        "kind": "plucks",
+        "typical_ms": 160
+      },
+      {
+        "time": 7.45,
+        "kind": "plucks",
+        "typical_ms": 240
+      }
+    ],
     "unclear_notes": [],
     "score_match": {
       "matched_notes": 11,
@@ -87,8 +454,49 @@
       "first_time": 0.31,
       "last_time": 8.16
     },
+    "matched_bars": [
+      {
+        "time": 0.313,
+        "measure": 1,
+        "notes": [
+          "B4",
+          "B4",
+          "B4"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 4.589,
+        "measure": 3,
+        "notes": [
+          "G4",
+          "F♯4",
+          "E4"
+        ],
+        "kind": "matched_bar"
+      },
+      {
+        "time": 6.738,
+        "measure": 4,
+        "notes": [
+          "E4",
+          "G4",
+          "B4"
+        ],
+        "kind": "matched_bar"
+      }
+    ],
     "timing_spots": [],
     "buzz_spots": [],
+    "playing_score": {
+      "value": 96,
+      "matched": 11,
+      "pitches": 12,
+      "steady": 9,
+      "beats": 9,
+      "opening_bpm": 85,
+      "unclear": 0
+    },
     "shift_semitones": 0,
     "reference_recognized": true,
     "scope": "opening",
@@ -101,7 +509,7 @@
     },
     "focus": "pitch_transition",
     "repetitions": 3,
-    "review_version": 4,
+    "review_version": 5,
     "model": "qwen3:14b",
     "model_input": "measured-audio",
     "audio_sha256": "8662c2379556e41399bfb3eb3a109b6d74511cff11c1d4e35a3e0e7301ea6816"

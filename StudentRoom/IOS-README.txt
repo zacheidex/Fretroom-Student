@@ -21,3 +21,7 @@ studio reviews the first 30 seconds automatically using its local AI teacher or 
 For a longer recording, choose Review full take to send up to five minutes to the local studio teacher.
 Read Overall feedback, then replay individual moments. With Spanish Romance selected, the teacher
 can identify melody changes by measure and beat in the minor section.
+
+With enough matched beats, the playing score shows melody matches and pulse steadiness.
+Use Jump to a moment to replay any finding. In Practice, follow the three steps
+and tap Hear the steps or Hear pattern before starting the microphone.

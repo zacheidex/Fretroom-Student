@@ -1,5 +1,11 @@
 # Listening review validation
 
+## Playing score and practice guides (0.13.0)
+
+The Spanish Romance note-study example scored 96/100. Eleven of twelve identifiable melody pitches matched and all nine comparable beats stayed within 20% of the initial beat length. The overall score averages the two fractions before rounding. Intentional rubato can change the pulse component. Unresolved melody pitches are excluded. Free practice, sparse recordings, and passages with insufficient score alignment receive a descriptive review.
+
+The 48-second repeat test displayed 12 replay moments and scored 86/100, with 38 of 46 pitches matching and 25 of 28 comparable beats near the initial pace. The Android emulator replayed the final pitch correction and opened a drill for the correct string and frets. The browser check exercises the moment picker, the two-note audio cue, beginner tempo, and real-time pitch feedback.
+
 ## Multi-moment reviews (0.12.0)
 
 A controlled Spanish Romance phrase used recorded guitar samples with four pitch substitutions, including two consecutive ones, and one omitted melody note. The review placed all four substitutions at the correct beats and marked the omitted note as unclear. A second take began partway through the score after a long lead-in. A scale outside the piece produced no pitch corrections. On a separate human performance, all three independently pitch-shifted notes were localized with the correct heard and expected pitches. The unedited performance received no wrong-note flags.

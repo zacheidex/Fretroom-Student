@@ -7,7 +7,8 @@
  <section class="card">
   <label for="pattern">Pattern</label><select id="pattern"><option value="pima">P–I–M–A</option><option value="pami">P–A–M–I</option><option value="pimami">P–I–M–A–M–I</option><option value="tremolo">Tremolo · P–A–M–I</option></select>
   <p id="assignmentCue" class="small" hidden></p><div id="fingers" class="fingers"></div>
-  <details class="instructions"><summary>How to play</summary><p id="patternTip"></p><p id="fingerLegend"></p></details>
+  <section class="instructions" aria-label="How to play"><h3>How to play</h3><ol id="practiceSteps"></ol><p id="fingerLegend"></p></section>
+  <label id="slowGuideRow" class="metronome-option"><span>One pluck per beat</span><input id="slowGuide" type="checkbox" role="switch" checked></label>
   <div class="tempo-head"><label for="tempo">Tempo</label><div><strong id="targetBpm">60</strong> <span class="muted">BPM</span></div></div>
   <div class="tempo-controls"><button id="slower" class="round" aria-label="Slower by 5 BPM">−</button><input id="tempo" type="range" min="30" max="120" value="60" aria-label="Target tempo"><button id="faster" class="round" aria-label="Faster by 5 BPM">+</button></div><p id="subdivision" class="small muted"></p>
   <label id="metronomeRow" class="metronome-option" hidden><span><strong>Metronome</strong><small>Two count-in beats, then one click per beat</small></span><input id="metronome" type="checkbox" role="switch"></label>
@@ -54,6 +55,7 @@
   <div class="play-row"><button id="play" class="round" aria-label="Play recording">▷</button><input id="seek" type="range" min="0" max="1" step=".1" value="0" aria-label="Playback position"><button id="speed" class="text-button" aria-label="Playback speed">1×</button></div>
   <div class="row small muted"><span id="playTime">0:00</span><span id="takeDuration">0:00</span></div>
 
+  <button id="feedbackJump" class="secondary full" hidden>See feedback</button>
   <p id="analysisStatus" class="small muted" role="status"></p>
   <button id="analyze" class="secondary" hidden>Retry review</button>
   <div id="exports" class="actions export"><button id="save" class="text-button">Save to Files</button><button id="share" class="text-button">Share</button></div>
@@ -66,9 +68,12 @@
    <button id="requestFullListening" class="secondary" hidden>Review full take · local AI</button>
    <p id="reviewScope" class="small muted" hidden></p>
    <section id="takeOverview" class="take-overview" hidden>
-    <h3>Overall feedback</h3><p id="overallAssessment"></p><p id="overallPriority"></p>
+    <div id="playingScore" class="playing-score" hidden><div><h3 id="scoreHeading">Playing score</h3><p id="scoreBasis" class="small muted"></p></div><strong id="scoreValue"></strong></div>
+    <details id="scoreDetails" hidden><summary>How the score works</summary><p id="scoreRule"></p></details>
+    <h3 id="overallHeading">Overall feedback</h3><p id="overallAssessment"></p><p id="overallPriority"></p>
    </section>
    <h3 id="momentHeading" hidden>Moments to replay</h3>
+   <select id="momentPicker" aria-label="Jump to a replay moment" hidden></select>
    <dl id="listeningDetails"></dl>
    <section id="twinPlan" class="twin-plan" hidden aria-label="Assigned exercise">
     <p id="planSource" class="small muted"></p><h3 id="planTitle"></h3>

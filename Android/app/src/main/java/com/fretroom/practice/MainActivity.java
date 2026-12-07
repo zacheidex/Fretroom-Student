@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
     private boolean active;
     private String playbackId="";
     private static class Request {
-        String mode,pattern; int bpm; boolean demo,metronome;
+        String mode,pattern; int bpm; boolean demo,metronome,onePerBeat;
         Request(String mode,String pattern,int bpm){this.mode=mode;this.pattern=pattern;this.bpm=bpm;demo="example".equals(mode);}
     }
     @Override public void onCreate(Bundle state) {
@@ -139,7 +139,7 @@ public class MainActivity extends Activity {
             short[] sample=null;boolean recording="record".equals(request.mode),tuning="tuner".equals(request.mode);
             double countIn="practice".equals(request.mode)?2:0;
             if (request.metronome) countIn = TremoloMetronome.scoringStart(request.bpm);
-            int sub="guided".equals(request.pattern)?1:"pimami".equals(request.pattern)?3:4;
+            int sub=request.onePerBeat||"guided".equals(request.pattern)?1:"pimami".equals(request.pattern)?3:4;
             if(request.demo){
                 rate=22050;sample=example(request,0,rate);
                 int buffer = Math.max(4096, AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT));
@@ -203,7 +203,7 @@ public class MainActivity extends Activity {
         if(length<rate*12*2)throw new IOException("Invalid guitar sample");
         int[] pattern;
         switch(request.pattern){case "pami":pattern=new int[]{0,5,4,3};break;case "pimami":pattern=new int[]{0,3,4,5,4,3};break;case "tremolo":pattern=new int[]{0,5,5,5};break;default:pattern=new int[]{0,3,4,5};}
-        double[] mix=new double[(int)((countIn+30.5)*rate)];double gap=60.0/request.bpm/("pimami".equals(request.pattern)?3:4),time=countIn+.15;int i=0;
+        double[] mix=new double[(int)((countIn+30.5)*rate)];double gap=60.0/request.bpm/(request.onePerBeat?1:"pimami".equals(request.pattern)?3:4),time=countIn+.15;int i=0;
         while(time<countIn+30){int first=(int)(time*rate),sample=pattern[i%pattern.length]*rate*2;double gain=new double[]{.8,.55,.6,.62}[i%4];
             for(int j=0;j<rate*2&&first+j<mix.length;j++){double fade=j>rate*2-500?(rate*2-j)/500.0:1;mix[first+j]+=data.getShort(offset+(sample+j)*2)/32768.0*gain*fade;}
             time+=gap;i++;
@@ -415,8 +415,12 @@ public class MainActivity extends Activity {
             sendTakes(ready.getName());return true;
         }
         @JavascriptInterface public void start(String pattern,int bpm,boolean demo,boolean metronome){
+            if(pattern==null)return;
+            boolean slow=pattern.endsWith("-slow");
+            if(slow)pattern=pattern.substring(0,pattern.length()-5);
             if(!("guided".equals(pattern)||"pima".equals(pattern)||"pami".equals(pattern)||"pimami".equals(pattern)||"tremolo".equals(pattern))||bpm<30||bpm>120)return;
             Request request = new Request(demo ? "example" : "practice", pattern, bpm);
+            request.onePerBeat=slow;
             request.metronome = metronome && !demo;
             runOnUiThread(() -> begin(request));
         }

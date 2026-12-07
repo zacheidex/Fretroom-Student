@@ -4,19 +4,20 @@ Install the signed APK on Android 8.0 or newer. Installing over a previous Fretr
 
 ## Practice
 
-Choose an arpeggio and tempo. **Example** plays 12 seconds with the microphone
+Choose an arpeggio and tempo. **Hear pattern** plays 12 seconds with the microphone
 off; it never scores the example or produces pluck counts. With **Start practice**, stay quiet for two seconds while the microphone calibrates,
 then play for 30 seconds. In Tremolo, switch on **Metronome** for one click on each
 thumb stroke. Two count-in clicks follow calibration before the 30-second scored run.
 Click filtering runs on the live detector input only. The small indicator flashes only on detected attacks.
 There is no timer-driven finger animation masquerading as a detected note.
 
+The beginner setting plays one pluck per beat. Turn it off for these pattern speeds.
+
 | Pattern | Open strings | Notes per beat |
 | --- | --- | --- |
 | P–I–M–A | 6, 3, 2, 1 | 4 |
 | P–A–M–I | 6, 1, 2, 3 | 4 |
 | P–I–M–A–M–I | 6, 3, 2, 1, 2, 3 | 3; two beats per pattern |
-| Alternate picking, down–up | 6, 6, 6, 6 | 4 |
 | Tremolo, P–A–M–I | 6, 1, 1, 1 | 4 |
 
 P is thumb, I index, M middle and A ring. String 1 is the thinnest. Tempo assumes
@@ -37,7 +38,9 @@ uninstalling.
 
 Open **Studio** and record a passage with Jun Park. A connected studio reviews the opening 30 seconds. For longer recordings, tap **Review full take · local AI** to check up to five minutes. Read **Overall feedback**, then tap a marked time to replay a pitch change, unclear melody note, possible buzz or change of pace. In Spanish Romance, the score supports a comparison in BPM. Without a score, the review reports the spacing between plucks.
 
-Tap **Open drill** on an assignment, or **Practice** beside an observation. In single-note drills, tap a tile for the target sound and play it after calibration. The microphone checks the pitch and advances on a match. P–I–M–A, tremolo and pulse practice follow your detected plucks. The metronome is optional.
+The playing score gives equal weight to matching the identified melody pitches and keeping beats within 20% of the starting beat length. The review shows both counts. Use **Jump to a moment** for corrections and passages where the melody matched.
+
+Tap **Open drill** on an assignment, or **Practice** beside an observation. In single-note drills, tap a tile for the target sound and play it after calibration. The microphone checks the pitch and advances on a match. P–I–M–A, tremolo and pulse practice follow your detected plucks. The metronome is optional. **Hear the steps** plays both notes of a transition. The tiles give the string and fret for each note.
 
 Use **Lesson notes** to set a goal and tempo, or import a UTF-8 .txt or .md file (up to 16,000 characters and 64 KB). The full notes stay on this device. You can share one written cue with the local AI teacher.
 

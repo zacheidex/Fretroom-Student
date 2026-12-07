@@ -28,6 +28,8 @@ withChrome(async({call,js,until,upload,sleep,errors})=>{
  // An actual imported recording must take the on-device path, without reference labels.
  await upload("#importFile",path.join(root,"GuitarTeacherTwin/AudioResources/SpanishRomanceDemo.wav"));
  await until('document.getElementById("takes").value.startsWith("import-") && !document.getElementById("localDetails").hidden');
+ assert.equal(await text("overallHeading"),"On-device overview");
+ assert.equal(await js('playingScore.hidden && !takeOverview.hidden && momentPicker.options.length>2'),true);
  assert.match(await text("categories"),/attacks/);assert.doesNotMatch(await text("categories"),/39 of 40/);
  await call("Page.reload");await until('document.getElementById("takes")?.value.startsWith("import-") && !document.getElementById("localDetails").hidden');
  await js('document.getElementById("localDetails").open=true');assert.match(await text("openDrill"),/arpeggios/);

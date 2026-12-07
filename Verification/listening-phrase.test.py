@@ -53,6 +53,20 @@ class PhraseTests(unittest.TestCase):
         for i in changes:self.assertAlmostEqual(spots[i]["time"],times[i],delta=.12)
         self.assertIn(8,[(s["measure"]-1)*3+s["beat"]-1 for s in result["unclear_notes"]])
         self.assertFalse(result.get("buzz"))
+        score=result["playing_score"]
+        self.assertEqual(score["pitches"]-score["matched"],4)
+        self.assertEqual(score["unclear"],1)
+        self.assertEqual(score["value"],round(50*(score["matched"]/score["pitches"]+score["steady"]/score["beats"])))
+
+    def test_score_changes_with_either_pitch_or_pulse(self):
+        from listening_coach import playing_score
+        facts={"score_match":{"matched_notes":18},"spots":[{},{}],"unclear_notes":[{}]}
+        intervals=[{"seconds":.6}]*10
+        self.assertEqual(playing_score(facts,intervals)["value"],95)
+        intervals[5:]=[{"seconds":.4}]*5
+        self.assertEqual(playing_score(facts,intervals)["value"],70)
+        self.assertIsNone(playing_score(facts,intervals[:3]))
+        self.assertIsNone(playing_score({},intervals))
 
     def test_whole_take_reaches_second_phrase_with_absolute_replay_times(self):
         changes={4:68,5:68,10:66,17:73}
@@ -71,6 +85,9 @@ class PhraseTests(unittest.TestCase):
         self.assertIn("8 melody notes differ",assessment)
         self.assertIn("unclear on 2 beats",assessment)
         self.assertIn("notes_and_pulse",priorities)
+        self.assertEqual(result["playing_score"]["pitches"]-result["playing_score"]["matched"],8)
+        self.assertEqual(result["playing_score"]["unclear"],2)
+        self.assertTrue(any(m["time"]>30 for m in result["matched_bars"]))
 
     def test_rattle_candidate_on_a_changed_note_is_withheld(self):
         from listening_coach import articulation
@@ -98,5 +115,7 @@ class PhraseTests(unittest.TestCase):
         result=evidence(self.path,"listen-classical-romance")[0]
         self.assertFalse(result.get("reference_recognized"))
         self.assertEqual(result["spots"],[])
+        self.assertIsNone(result.get("playing_score"))
+        self.assertGreaterEqual(len(result["pluck_groups"]),2)
 
 if __name__=="__main__":unittest.main()

@@ -78,3 +78,6 @@
 .finger[aria-current="step"]{outline:2px solid var(--forest);background:var(--sage)}.guided-step{font-weight:650;color:var(--forest);margin:.6rem 0}.finger[data-guide]{min-width:0;flex:1;padding:.5rem .15rem}.finger[data-guide] span{line-height:1.2;white-space:normal}
 
 .take-overview{border-block:1px solid var(--line);padding:14px 0;margin:12px 0 16px}.take-overview p{margin:6px 0 0;line-height:1.5}.take-overview #overallPriority{color:var(--forest)}
+
+.playing-score{display:flex;justify-content:space-between;align-items:center;gap:12px}.playing-score strong{color:var(--forest);font:32px Georgia,serif;white-space:nowrap}.take-overview #scoreDetails{font-size:13px;margin:6px 0 14px}.take-overview #scoreDetails summary{cursor:pointer;color:var(--forest)}.instructions{font-size:14px;color:var(--ink);margin:14px 0}.instructions h3{font-size:15px;margin:0}.instructions ol{padding-left:21px;margin:6px 0}.instructions li{padding-left:3px;margin-bottom:5px}.instructions #fingerLegend{font-size:12px;color:var(--muted)}#momentHeading{margin-top:16px}.review-card #playingScore p{font-size:12px}
+.fingers:has(.finger:nth-child(6)) .finger strong{font-size:14px}

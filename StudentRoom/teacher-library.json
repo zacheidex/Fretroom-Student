@@ -5,7 +5,7 @@
       "classical"
     ],
     "keywords": "barr[eé]|bar chord|muted chord|dead string",
-    "isolate": "Lay your index across the top two strings at fret 5. Pluck each string, release, and reset three times.",
+    "isolate": "Keep that finger down. Pluck string 2 with your picking index, then string 1 with your middle finger.",
     "apply": "Play just the barred strings of your chord, then add the other fingers one at a time. Try the chord change twice.",
     "check": "Can you hear both strings ring clearly before you change chords?",
     "steps": [
@@ -17,6 +17,11 @@
         "label": "String 1 · fret 5",
         "note": "A4"
       }
+    ],
+    "guide": [
+      "Lay your fretting index finger across strings 1 and 2 at fret 5, just behind the metal wire. String 1 is the thinnest.",
+      "Keep that finger down. Pluck string 2 with your picking index, then string 1 with your middle finger.",
+      "Let both notes ring. Lift your fretting finger, set it down again, and repeat three times."
     ]
   },
   "reach": {
@@ -25,7 +30,7 @@
       "classical"
     ],
     "keywords": "stretch|reach|finger independence|pinky|little finger",
-    "isolate": "On one string, play frets 7, 8 and 9 with index, middle and ring. Release between notes. Add fret 10 with your little finger only if comfortable.",
+    "isolate": "Pluck fret 7, then fret 8 with your middle finger, then fret 9 with your ring finger. Pluck each note once.",
     "apply": "Find the widest move in your phrase. Play the two notes slowly, letting the hand shift if that feels easier.",
     "check": "Can you repeat the move twice with a relaxed hand? Keep the span comfortable.",
     "steps": [
@@ -41,6 +46,11 @@
         "label": "String 1 · fret 9",
         "note": "C♯5"
       }
+    ],
+    "guide": [
+      "Use string 1, the thinnest string. Put your fretting index finger just behind the wire at fret 7.",
+      "Pluck fret 7, then fret 8 with your middle finger, then fret 9 with your ring finger. Pluck each note once.",
+      "Lift your fingers and repeat three times. Shift your hand closer if the reach feels tight."
     ]
   },
   "pima": {
@@ -49,10 +59,15 @@
       "classical"
     ],
     "keywords": "p[ –-]?i[ –-]?m[ –-]?a|arpeggio|fingerpick",
-    "isolate": "On open strings 6, 3, 2 and 1, play thumb, index, middle and ring. Play four slow cycles, one four-note group per beat.",
+    "isolate": "Use your thumb on open string 6, index on 3, middle on 2, and ring on 1. Repeat four times.",
     "apply": "Hold a chord from your piece. Play four P–I–M–A cycles on it, then change chords while keeping the same pulse.",
     "check": "Listen across the ring-finger-to-thumb restart. Is that space the same length as the others?",
-    "pattern": "pima"
+    "pattern": "pima",
+    "guide": [
+      "Leave your fretting hand off the strings. Rest your picking thumb on string 6 (thickest), and your index, middle and ring fingers on strings 3, 2 and 1 (thinnest).",
+      "Pluck one string at a time in that order. Say “thumb, index, middle, ring” as you play.",
+      "Return your thumb to string 6. Play four rounds and listen for an even gap between the ring finger and the next thumb."
+    ]
   },
   "tremolo": {
     "title": "Even tremolo",
@@ -60,10 +75,15 @@
       "classical"
     ],
     "keywords": "tremolo|p[ –-]?a[ –-]?m[ –-]?i",
-    "isolate": "Play an open bass with the thumb, then the first string with ring, middle and index. Repeat four times, one four-note group per beat.",
+    "isolate": "Pluck open string 6 with your thumb, then open string 1 with ring, middle and index. Repeat four times.",
     "apply": "Keep the three treble plucks on one melody note as you change the bass. Then try the first two bass notes of your passage.",
     "check": "Can you follow the treble line across the bass change?",
-    "pattern": "tremolo"
+    "pattern": "tremolo",
+    "guide": [
+      "Leave the strings open. Rest your picking thumb on string 6 (thickest). Your ring, middle and index fingers will all play string 1 (thinnest).",
+      "Pluck string 6 with your thumb. Pluck string 1 with your ring finger, then your middle finger, then your index finger.",
+      "Repeat the four plucks four times. Listen for three equally clear high notes each time."
+    ]
   },
   "voicing": {
     "title": "Melody over bass",
@@ -71,7 +91,7 @@
       "classical"
     ],
     "keywords": "melody|balance|voic(e|ing)|bring out",
-    "isolate": "Play the top two melody notes alone. Hum them, then add the bass at a softer level.",
+    "isolate": "Pluck string 1 with your middle finger, then string 6 very softly with your thumb. Pluck string 1 again.",
     "apply": "Play one bar with its accompaniment. Record it once, then sing the melody along with playback.",
     "check": "Can you still follow the top line when the bass enters?",
     "steps": [
@@ -87,6 +107,11 @@
         "label": "Melody forward",
         "note": "E4"
       }
+    ],
+    "guide": [
+      "Leave both hands free of any chord. Find open string 1 (thinnest, high E) and open string 6 (thickest, low E).",
+      "Pluck string 1 with your middle finger, then string 6 very softly with your thumb. Pluck string 1 again.",
+      "Repeat three times. Hum the high note and check that you can still hear it after the low note."
     ]
   },
   "transition": {
@@ -95,7 +120,7 @@
       "classical"
     ],
     "keywords": "wrong note|pitch accuracy|landing pitch",
-    "isolate": "Sing the target pitch. Play the preceding note and the target slowly three times.",
+    "isolate": "Tap the two note tiles. Play each one on the string and fret shown, then repeat the pair three times.",
     "apply": "Start one beat before the change. Play through it, add back the accompaniment and record a new take.",
     "check": "Does the last note match the pitch you sang?",
     "steps": [
@@ -107,6 +132,11 @@
         "label": "Landing note",
         "note": "G4"
       }
+    ],
+    "guide": [
+      "Tap each note tile to hear the two notes. Find the string and fret shown underneath each one.",
+      "Press just behind the wire for the first note and pluck once. Move to the second fret and pluck once.",
+      "Play the pair three times. Compare your second note with the sound of the second tile."
     ]
   },
   "attack": {
@@ -115,7 +145,7 @@
       "classical"
     ],
     "keywords": "scratch|attack clarity|scratchy tone",
-    "isolate": "Repeat one note gently, then play its neighbor. Listen to the start of each note.",
+    "isolate": "Rest the tip of your picking index finger on the string. Pull gently and release. Wait one beat and repeat with the same finger.",
     "apply": "Record the short phrase twice in the same spot. Compare the marked attack with the next one.",
     "check": "Can you give both notes a similarly clear start?",
     "steps": [
@@ -127,6 +157,11 @@
         "label": "Match the start",
         "note": "E4"
       }
+    ],
+    "guide": [
+      "Use string 1, the thinnest. Leave it open, with no finger pressing a fret.",
+      "Rest the tip of your picking index finger on the string. Pull gently and release. Wait one beat and repeat with the same finger.",
+      "Do this three times. Listen to the first instant of each pluck and try for two equally clear starts."
     ]
   },
   "sustain": {
@@ -135,7 +170,7 @@
       "classical"
     ],
     "keywords": "fret buzz|buzz|rattle|ring clean",
-    "isolate": "Play the same fretted note twice. Let each pluck ring for a full beat and listen for a rattle after the attack.",
+    "isolate": "Pluck once with your picking index finger. Keep the fretting finger still and let the note ring for two counts.",
     "apply": "Return to the marked note in your piece. Alternate that note and its neighbor, letting both ring.",
     "check": "Replay the original marker. Can you hear the rattle again on a gentle pluck?",
     "steps": [
@@ -147,6 +182,11 @@
         "label": "Repeat and listen",
         "note": "F4"
       }
+    ],
+    "guide": [
+      "Find the string and fret on the note tile. Press with the tip of your fretting index finger just behind the metal wire.",
+      "Pluck once with your picking index finger. Keep the fretting finger still and let the note ring for two counts.",
+      "Lift, set the finger down again and repeat three times. Listen for a rattle after each pluck."
     ]
   },
   "pulse": {
@@ -155,7 +195,7 @@
       "classical"
     ],
     "keywords": "rush|slow down|steady (beat|tempo|pulse)|tempo drift",
-    "isolate": "Play one open string per click. Keep the last four notes as evenly spaced as the first four.",
+    "isolate": "Turn on the metronome. Pluck the thinnest open string once per click for two groups of four.",
     "apply": "Play the melody from the marked passage, one beat per click. Compare your first and last four beats.",
     "check": "Does your last note still land with the click?",
     "steps": [
@@ -175,6 +215,11 @@
         "label": "Beat 4",
         "note": "E4"
       }
+    ],
+    "guide": [
+      "Find string 1, the thinnest string. Leave it open and turn on the metronome.",
+      "Tap Start practice. After the count-in, pluck once on each click with your picking index finger. Count “one, two, three, four.”",
+      "Play two groups of four. Listen for whether your last pluck lands with the click."
     ]
   }
 }

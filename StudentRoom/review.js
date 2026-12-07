@@ -82,7 +82,17 @@ window.GuitarStudio = (() => {
   const gaps=hits.slice(1).map((t,i)=>({s:hits[i],gap:t-hits[i]}));
   const mid=RoomMedian(gaps.map(g=>g.gap)), mad=RoomMedian(gaps.map(g=>Math.abs(g.gap-mid)));
   const typical=hits.length>=6 && mid>=.075 && mid<=2;
-  const long=typical?gaps.filter(g=>g.s>=.5 && g.s+g.gap<=duration-.25 && g.gap>Math.max(mid*1.65,mid+3*mad,mid+.12)).sort((a,b)=>b.gap-a.gap)[0]:null;
+  const reliable=take.rms>=.0006;
+  const usable=typical && reliable && take.clipFraction<.005 && take.tonalFraction>=.35;
+  const longer=typical?gaps.filter(g=>g.s>=.5 && g.s+g.gap<=duration-.25 && g.gap>Math.max(mid*1.65,mid+3*mad,mid+.12)):[];
+  const long=[...longer].sort((a,b)=>b.gap-a.gap)[0];
+  const groups=[];
+  if(usable){
+   for(let i=0;i+3<hits.length;i+=4){
+    const span=gaps.slice(i,i+3).map(g=>g.gap);
+    if(Math.max(...span)<=1.3)groups.push({kind:"plucks",time:hits[i],typical_ms:Math.round(1000*RoomMedian(span))});
+   }
+  }
   const strengths=[],decays=[],levels=take.levels||[];
   for(let i=0;i<hits.length-1;i++){
    const start=Math.round(hits[i]*100), end=Math.round(hits[i+1]*100),span=end-start;
@@ -95,7 +105,7 @@ window.GuitarStudio = (() => {
   strengths.sort((a,b)=>a-b);
   const enough=strengths.length>=6;
   const dynamics=enough?Math.round(strengths[Math.floor((strengths.length-1)*.9)]-strengths[Math.floor((strengths.length-1)*.1)]):null;
-  return {duration,hits:hits.length,dynamics,decay:enough?Math.round(RoomMedian(decays)):null,mid:typical?Math.round(mid*1000):0,spread:typical?Math.round(mad*1000):0,
+  return {duration,hits:hits.length,dynamics,pluck_groups:groups,spaces:usable?longer.map(g=>({time:g.s,gap_ms:Math.round(g.gap*1000),typical_ms:Math.round(mid*1000)})):[],decay:enough?Math.round(RoomMedian(decays)):null,mid:typical?Math.round(mid*1000):0,spread:typical?Math.round(mad*1000):0,
    marker:long?{time:long.s,gap:Math.round(long.gap*1000)}:null,quiet:take.rms<.0006,clipped:take.clipFraction>=.005};
  }
  function review(style, m, raw, reference) {

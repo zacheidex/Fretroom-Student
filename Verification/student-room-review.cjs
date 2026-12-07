@@ -3,7 +3,7 @@ const assert=require("node:assert/strict"),path=require("node:path"),fs=require(
 const os=require("node:os");
 const {pathToFileURL}=require("node:url"),withChrome=require("./chrome-session.cjs");
 const root=path.join(__dirname,".."),html=path.join(root,"GuitarTeacherTwin/StudentRoom.html");
-const reply={review_version:4,model:"test-audio-model",status:"reviewed",reference:"romance",tone:"The notes ring evenly.",note_check:"The melody matches.",exercise:"Play the top line alone.",spots:[]};
+const reply={review_version:5,model:"test-audio-model",status:"reviewed",reference:"romance",tone:"The notes ring evenly.",note_check:"The melody matches.",exercise:"Play the top line alone.",spots:[]};
 (async()=>{
  const received=[];let failNext=true;
  const folder=fs.mkdtempSync(path.join(os.tmpdir(),"fretroom-full-take-"));

@@ -6,16 +6,16 @@
  const get=(key,fallback)=>{try{return localStorage.getItem(key)||fallback;}catch{return fallback;}};
  const save=(key,value)=>{try{localStorage.setItem(key,value);}catch{}};
  const lessons={
-  pima:{fingers:["P","I","M","A"],strings:[6,3,2,1],sub:4,tip:"Play strings 6, 3, 2, 1. Let the notes overlap."},
-  pami:{fingers:["P","A","M","I"],strings:[6,1,2,3],sub:4,tip:"Play strings 6, 1, 2, 3. Repeat without a gap."},
-  pimami:{fingers:["P","I","M","A","M","I"],strings:[6,3,2,1,2,3],sub:3,tip:"Play strings 6, 3, 2, 1, 2, 3. Three notes per beat; two beats per pattern."},
-  tremolo:{fingers:["P","A","M","I"],strings:[6,1,1,1],sub:4,tip:"P plays the bass. A, M and I each pluck the same first string. Start at 30–40 BPM."}
+  pima:{fingers:["P","I","M","A"],strings:[6,3,2,1],sub:4},
+  pami:{fingers:["P","A","M","I"],strings:[6,1,2,3],sub:4},
+  pimami:{fingers:["P","I","M","A","M","I"],strings:[6,3,2,1,2,3],sub:3},
+  tremolo:{fingers:["P","A","M","I"],strings:[6,1,1,1],sub:4}
  };
  const style="classical";
  const library=window.TeacherExercises;
  for(const [id,drill] of Object.entries(library)){
   if(!drill.steps)continue;
-  lessons[id]={steps:drill.steps,sub:1,tip:drill.isolate};
+  lessons[id]={steps:drill.steps,sub:1};
   $("pattern").add(new Option(drill.title,id));
  }
  let assignedCue="", assignedSteps=null;
@@ -46,9 +46,12 @@
  let takes=[],selected="",playing=false,speed=1,position=0,seeking=false,reviewing=null;
  const frequencies=[82.40689,110,146.83238,195.99772,246.94165,329.62756],notes=["E2","A2","D3","G3","B3","E4"];
  let target=-1,pitchHistory=[],emptyPitches=0;
- let pitchContext, referenceTone;
+ let pitchContext, referenceGeneration=0;
+ const referenceTones=new Set();
  function stopReference(){
-  if(referenceTone){try{referenceTone.stop();}catch{} referenceTone=null;}
+  referenceGeneration++;
+  for(const tone of referenceTones){try{tone.stop();}catch{}}
+  referenceTones.clear();
  }
  function midiNumber(name){
   const pitch=/^([A-G])([♯#♭b]?)([0-8])$/.exec(name);
@@ -57,24 +60,30 @@
   const accidental={"♯":1,"#":1,"♭":-1,"b":-1};
   return (Number(pitch[3])+1)*12+diatonic[pitch[1]]+(accidental[pitch[2]]||0);
  }
- async function hearTarget(name){
-  const midi=midiNumber(name);
-  if(!Number.isFinite(midi)||mode||pending||recordSaving)return;
+ function hearTarget(name){return hearNotes([name]);}
+ async function hearNotes(names){
+  const pitches=names.map(midiNumber);
+  if(!pitches.length||!pitches.every(Number.isFinite)||mode||pending||recordSaving)return;
   try{
    native()?.stopTakePlayback();stopReference();
+   const generation=referenceGeneration;
    pitchContext ??= new (window.AudioContext||window.webkitAudioContext)();
-   await pitchContext.resume();if(mode||pending||recordSaving)return;
-   const tone=pitchContext.createOscillator(), gain=pitchContext.createGain(), now=pitchContext.currentTime;
-   tone.type="triangle";tone.frequency.value=440*2**((midi-69)/12);
-   gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.16,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+.7);
-   tone.connect(gain);gain.connect(pitchContext.destination);referenceTone=tone;
-   tone.onended=()=>{tone.disconnect();gain.disconnect();if(referenceTone===tone)referenceTone=null;};
-   tone.start(now);tone.stop(now+.72);
-  }catch{notify("Couldn’t play the reference tone.");}
+   await pitchContext.resume();if(generation!==referenceGeneration||mode||pending||recordSaving)return;
+   const now=pitchContext.currentTime,step=(pattern==="sustain"?2:1)*60/bpm;
+   pitches.forEach((midi,i)=>{
+    const tone=pitchContext.createOscillator(),gain=pitchContext.createGain(),when=now+i*step;
+    const length=names.length===1 ? .70 : Math.min(.85,.85*step);
+    tone.type="triangle";tone.frequency.value=440*2**((midi-69)/12);
+    gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(.16,when+.015);gain.gain.exponentialRampToValueAtTime(.0001,when+length);
+    tone.connect(gain);gain.connect(pitchContext.destination);referenceTones.add(tone);
+    tone.onended=()=>{referenceTones.delete(tone);tone.disconnect();gain.disconnect();};
+    tone.start(when);tone.stop(when+length+.015);
+   });
+  }catch{notify("Couldn’t play the example.");}
  }
  function controls(){
   const busy=!!mode||pending;
-  for(const id of ["pattern","tempo","slower","faster","hear","start","metronome"])$(id).disabled=busy;
+  for(const id of ["pattern","tempo","slower","faster","hear","start","metronome","slowGuide"])$(id).disabled=busy;
   $("exampleStatus").hidden=mode!=="example";
   $("stop").hidden=mode!=="practice";$("stop").disabled=pending;
   $("record").disabled=recordSaving||pending||(busy&&mode!=="record");$("record").classList.toggle("recording",mode==="record");
@@ -105,31 +114,76 @@
   }catch(e){native()?.cancelImport?.();notify(e.message||"Could not read that audio file.");text("recordStatus","Import failed");}
   finally{if(context)await context.close().catch(()=>{});recordSaving=false;controls();}
  };
+ const fingerNames={P:"Thumb",I:"Index",M:"Middle",A:"Ring"};
+ function positionFor(step){
+  if(!step.note)return "";
+  const specific=/String (\d) · fret (\d+)/i.exec(step.label);
+  if(specific)return "String "+specific[1]+" · fret "+specific[2];
+  const tuning=[64,59,55,50,45,40],midi=midiNumber(step.note);
+  const idx=tuning.findIndex(n=>midi>=n && midi-n<=19);
+  if(idx<0)return "";
+  const fret=midi-tuning[idx];
+  return "String "+(idx+1)+(fret?" · fret "+fret:" · open");
+ }
+ function playPair(steps){
+  const locations=steps.map(s=>positionFor(s));
+  const same=locations.map(s=>/^String (\d) · fret (\d+)$/.exec(s));
+  if(same.every(Boolean) && same[0][1]===same[1][1]){
+   const frets=same.map(m=>Number(m[2])),distance=Math.abs(frets[0]-frets[1]);
+   const label=i=>distance>0 && distance<=3?" with your "+(frets[i]===Math.min(...frets)?"index":["","middle","ring","little"][distance])+" finger":"";
+   return `On string ${same[0][1]}, press fret ${frets[0]}${label(0)} and pluck once (${steps[0].note}). Then play fret ${frets[1]}${label(1)} (${steps[1].note}).`;
+  }
+  return "Play "+steps.map((s,i)=>s.note+" on "+locations[i].toLowerCase().replace(" · ",", ")).join(", then ")+". Pluck each once.";
+ }
+ function subdivision(){return !lessons[pattern].steps && $("slowGuide").checked?1:lessons[pattern].sub;}
+ function nativePattern(){return lessons[pattern].steps?"guided":pattern+($("slowGuide").checked?"-slow":"");}
+ function guideFor(steps){
+  const guide=library[pattern]?.guide?.slice() || [];
+  if(!guide.length){
+   const lesson=lessons[pattern];
+   const order=lesson.fingers.map((f,i)=>fingerNames[f].toLowerCase()+" on "+lesson.strings[i]).join(", ");
+   guide.push("Leave all strings open. String 1 is the thinnest and string 6 is the thickest.",
+    "Using your picking hand, pluck "+order+".","Repeat four rounds. Give each pluck the same amount of time.");
+  }
+  if(pattern==="transition" && steps?.every(s=>s.note)){
+   guide[0]="String 1 is the thinnest. Tap each tile to hear the note before you play it.";
+   guide[1]=playPair(steps);
+  }
+  if(pattern==="sustain" && steps?.[0]?.note){
+   const pos=positionFor(steps[0]);
+   guide[0]=pos.endsWith("open")?"Use "+pos.split(" · ")[0].toLowerCase()+" and leave it open. Skip the fretting-hand reset.":"Find "+pos.toLowerCase().replace(" · ",", ")+". Press just behind the metal wire. String 1 is the thinnest.";
+   if(pos.endsWith("open"))guide[2]="Repeat three times. Listen for a rattle while the string rings.";
+  }
+  return guide;
+ }
  function renderLesson(){
-  const l=lessons[pattern];$("pattern").value=pattern;$("tempo").value=bpm;text("targetBpm",bpm);text("patternTip",l.tip);
+  const l=lessons[pattern];$("pattern").value=pattern;$("tempo").value=bpm;text("targetBpm",bpm);
   const steps=assignedSteps||l.steps;
+  $("practiceSteps").replaceChildren(...guideFor(steps).map(s=>element("li",s)));
+  $("slowGuideRow").hidden=!!l.steps;
   text("assignmentCue",assignedCue);$("assignmentCue").hidden=!assignedCue;
   if(steps){
    $("fingers").replaceChildren(...steps.map((step,i)=>{
     const tile=element("button","");tile.className="finger";tile.dataset.guide="";
-    tile.append(element("strong",step.note||String(i+1)),element("span",step.label));
-    tile.disabled=!step.note;tile.setAttribute("aria-label",step.label+(step.note?" · Hear "+step.note:""));
+    tile.append(element("strong",step.note||String(i+1)),element("span",positionFor(step)||step.label));
+    tile.disabled=!step.note;tile.setAttribute("aria-label",step.label+(step.note?" · "+positionFor(step)+" · Hear "+step.note:""));
     tile.onclick=()=>hearTarget(step.note);return tile;
    }));
   }else{
-   $("fingers").replaceChildren(...l.fingers.map((finger,i)=>{const tile=element("div","");tile.className="finger";tile.append(element("strong",finger),element("span","String "+l.strings[i]));return tile;}));
+   $("fingers").replaceChildren(...l.fingers.map((finger,i)=>{const tile=element("div","");tile.className="finger";tile.append(element("strong",fingerNames[finger]),element("span","String "+l.strings[i]));return tile;}));
   }
   $("live").hidden=true;$("liveStep").hidden=true;
-  text("subdivision",l.sub===1?"One pluck per beat":l.sub+" plucks per beat"+(pattern==="pimami"?" · 2 beats per pattern":""));
+  text("subdivision",subdivision()===1?"One pluck per beat":subdivision()+" plucks per beat"+(pattern==="pimami"?" · 2 beats per pattern":""));
   text("fingerLegend",pitchSteps()?"Tap a note to hear it. Play one note at a time to advance.":steps?"Each detected pluck advances the guide.":"P = thumb · I = index · M = middle · A = ring.");
-  $("hear").hidden=!!steps;
+  $("hear").hidden=!!steps && !steps.every(s=>s.note);
+  text("hear",steps?"▷ Hear the steps":"▷ Hear pattern");
   $("metronomeRow").hidden=false;
   $("metronome").checked = get("fretroom.click."+pattern,pattern==="pulse"?"on":pattern==="tremolo"?get("fretroom.tremolo.click","off"):"off") === "on";
   save("fretroom.live.pattern",pattern);save("fretroom.live.bpm",String(bpm));controls();
  }
  function guideProgress(count){
   const l=lessons[pattern],steps=assignedSteps||l.steps;
-  const labels=steps?steps.map(s=>s.label):l.fingers;
+  const labels=steps?steps.map(s=>positionFor(s)||s.label):l.fingers.map((f,i)=>fingerNames[f]+" · string "+l.strings[i]);
   const index=count%labels.length;
   for(const [i,tile] of [...$("fingers").children].entries()){
    if(i===index)tile.setAttribute("aria-current","step");else tile.removeAttribute("aria-current");
@@ -140,15 +194,13 @@
  function openAssignment(id,plan={},spot){
   if(!library[id]||mode||pending||recordSaving)return;
   const drill=library[id];pattern=drill.pattern||id;
-  assignedCue=plan.play||drill.isolate;
+  assignedCue=plan.stage==="apply"?"Next, try it in the piece. "+(plan.play||drill.apply):"";
   assignedSteps=null;
   if(id==="transition" && spot?.previous && spot.expected){
    assignedSteps=[{label:"Previous note",note:spot.previous},{label:"Landing note",note:spot.expected}];
   }else if(id==="sustain" && spot?.melody_note && plan.stage!=="apply"){
    assignedSteps=drill.steps.map(step=>({...step,note:spot.melody_note}));
    assignedCue="Play the melody note at the marker twice. Let it ring after each pluck.";
-  }else if(drill.steps && plan.stage==="apply"){
-   assignedSteps=drill.steps.map(({label},i)=>({label:(id==="pulse"?"Beat ":"Passage note ")+(i+1)}));
   }
   if(plan.bpm)bpm=Math.max(30,Math.min(120,plan.bpm));
   selectTab("practice");renderLesson();
@@ -161,8 +213,8 @@
   mode=next;pending=true;$("notice").hidden=true;playing=false;
   if(next==="practice"){
    last=null;$("live").hidden=false;text("mode","Microphone");text("guidance","Stay quiet for 2 seconds");text("liveNumber","—");text("spread","—");text("plucks","0");text("remaining","0:30");$("pluckLight").classList.remove("hit");
-   matchedSteps=0;pitchWindow=0;text("pitchCheck","");guideProgress(0);native().start(lessons[pattern].steps?"guided":pattern,bpm,false,$("metronome").checked);setTimeout(()=>$("live").scrollIntoView({block:"nearest",behavior:"smooth"}),80);
-  }else if(next==="example"){$("live").hidden=true;native().start(pattern,bpm,true,false);}
+   matchedSteps=0;pitchWindow=0;text("pitchCheck","");guideProgress(0);native().start(nativePattern(),bpm,false,$("metronome").checked);setTimeout(()=>$("live").scrollIntoView({block:"nearest",behavior:"smooth"}),80);
+  }else if(next==="example"){$("live").hidden=true;native().start(nativePattern(),bpm,true,false);}
   else if(next==="record"){text("recordTime","0:00");text("recordStatus","Opening microphone…");native().record();}
   else{resetTuner();text("tunerStatus","Listening…");native().tune();}
   controls();
@@ -182,7 +234,7 @@
   mode="";pending=false;controls();
  }
  function selectTab(next){
-  if(next===tab)return;if(mode||pending)stop();else native()?.stopTakePlayback();
+  if(next===tab)return;stopReference();if(mode||pending)stop();else native()?.stopTakePlayback();
   tab=next;for(const name of ["practice","record","tuner"])$(name+"Tab").hidden=name!==next;
   for(const button of document.querySelectorAll("nav button")){if(button.dataset.tab===next)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");}
   text("headerLabel",next==="record"?"Student studio":next[0].toUpperCase()+next.slice(1));scrollTo(0,0);if(next==="record")native()?.takes();
@@ -317,7 +369,9 @@
   const earlier=!sample && result.lesson_revision!==(profile(style).revision||0);
   text("planSource",(earlier?"Earlier lesson":plan.reason)+" · "+stage);
   text("planTitle",plan.title);
-  text("planPlay",plan.play+(plan.bpm?(plan.tempo_source==="opening"?" Opening tempo: ":" Lesson tempo: ")+plan.bpm+" BPM.":""));text("planCheck",plan.check);
+  const target=plan.id==="transition" && result.spots?.[0];
+  const instructions=target && plan.stage!=="apply"?playPair([{note:target.previous},{note:target.expected}]):plan.play;
+  text("planPlay",instructions+(plan.bpm?(plan.tempo_source==="opening"?" Opening tempo: ":" Lesson tempo: ")+plan.bpm+" BPM.":""));text("planCheck",plan.check);
   const practiced=lastPractice(style)===plan.id;
   text("markPlan",practiced?"Practiced ✓":"Mark practiced");$("markPlan").setAttribute("aria-pressed",String(practiced));
   $("markPlan").onclick=()=>{save("fretroom.teacher.last."+style,practiced?"":plan.id);showLastPractice();displayPlan(result,sample);};
@@ -325,12 +379,56 @@
   $("launchPlan").onclick=()=>openAssignment(plan.id,plan,plan.id==="sustain"?result.buzz:result.spots?.[0]);
 
  }
+ function replayExamples(result,moments,add){
+  const candidates=result.matched_bars?.length?result.matched_bars:result.pluck_groups||[];
+  if(!candidates.length)return;
+  const start=candidates[0].time,end=candidates[candidates.length-1].time;
+  const occupied=moments.map(m=>m[2].time);
+  const separation=Math.max(1.35,Math.min(4,(end-start)/5));
+  for(const target of [start,end,(start+end)/2]){
+   const candidate=candidates.filter(c=>occupied.every(t=>Math.abs(c.time-t)>=separation)).sort((a,b)=>Math.abs(a.time-target)-Math.abs(b.time-target))[0];
+   if(!candidate)continue;
+   occupied.push(candidate.time);
+   if(candidate.kind==="matched_bar"){
+    add([`Measure ${candidate.measure} · Melody matched`,`The three melody notes ${candidate.notes.join(" → ")} follow the score. Listen for this line above the bass.`,candidate]);
+   }else{
+    add(["Four plucks to compare",`In this group of four, the typical gap was ${(candidate.typical_ms/1000).toFixed(2)} s. Tap replay and count along.`,candidate]);
+   }
+  }
+ }
+ function showOverview(result,measurement){
+  const score=result?.playing_score, overview=result?.overview;
+  const previousMatch=!score && result?.review_version<5 && result.score_match?.matched_notes;
+  $("playingScore").hidden=!score && !previousMatch;$("scoreDetails").hidden=!score;
+  text("scoreHeading",score?"Playing score":"Melody match");
+  if(previousMatch){
+   const identified=previousMatch+(result.spots?.length||0);
+   text("scoreValue",previousMatch+"/"+identified);
+   text("scoreBasis","Pitches matched in this saved review. Update the review for a playing score.");
+  }
+  if(score){
+   text("scoreValue",score.value+"/100");
+   text("scoreBasis",`${score.matched}/${score.pitches} pitches matched · ${score.steady}/${score.beats} beats near the opening pace`);
+   text("scoreRule",`On the passages Jun could place, melody and pulse each count for half. For pulse, a beat counts if its length is within 20% of your starting pace (about ${score.opening_bpm} BPM). Intentional pauses can lower this practice score. Tone is discussed separately.`+(score.unclear?` ${score.unclear} unclear melody ${score.unclear===1?"note was":"notes were"} left out of the pitch score.`:""));
+  }
+  const local=!result && measurement;
+  $("takeOverview").hidden=!overview && !local && !score && result?.status!=="reviewed";
+  text("overallHeading",local?"On-device overview":"Overall feedback");
+  let assessment=overview?.assessment, priority=overview?.priority;
+  if(!assessment && result?.status==="reviewed"){
+   assessment=[result.reference==="romance"?result.note_check:"",result.tone].filter(Boolean).join(" ");
+  }else if(local){
+   assessment=local.quiet?"The recording is too quiet to follow the guitar.":local.clipped?"The loudest plucks overloaded the microphone.":local.mid?`I picked up ${local.hits} attacks in the first ${time(local.duration)}. The typical gap between them was ${(local.mid/1000).toFixed(2)} s.`:"There were too few distinct plucks to follow a phrase.";
+   priority=local.quiet?"Bring the phone closer and record a short phrase.":local.clipped?"Move the phone a little farther away and try the phrase again.":"";
+  }
+  text("overallAssessment",assessment||"");text("overallPriority",priority||"");
+ }
  function displayListening(){
   const sample=isExample(selected), base=listeningMode(), take=takes.find(t=>t.id===selected);
   const key=listeningKey(selected,base), fullKey=listeningKey(selected,base+"-full");
   const opening=cachedListening(key), full=cachedListening(fullKey);
   const revision=profile(style).revision||0;
-  const current=r=>r?.review_version===4 && r.lesson_revision===revision;
+  const current=r=>r?.review_version===5 && r.lesson_revision===revision;
   const result=sample?window.ListeningExamples?.[selected]:(current(full)?full:current(opening)?opening:full||opening);
   const message=listeningMessages.get(fullKey)||listeningMessages.get(key);
   showStudioSetup();
@@ -340,14 +438,18 @@
   for(const [button,k] of [["requestListening",key],["requestFullListening",fullKey]]){
    $(button).disabled=!!reviewing || listeningQueue.some(j=>j.key===k);
   }
-  text("requestListening",listeningMessages.has(key)?"Retry AI review":opening?"Recheck with updated teacher":"Review this take with AI");
+  text("requestListening",listeningMessages.has(key)?"Retry AI review":opening && opening.review_version<5?"Update feedback & score":opening?"Review with current lesson":"Review this take with AI");
+  text("requestFullListening",full && full.review_version<5?"Update full-take feedback & score":"Review full take · local AI");
   const origin=sample?"Prepared example":"AI review";
   text("listeningStatus",message || (result?.model?origin+" · "+result.model:connectedStudio()?"":"AI feedback needs a connected studio."));
   $("reviewScope").hidden=!result;
   if(result)text("reviewScope",result.scope==="full"?"Full take · "+time(result.duration):take?.duration>30?"First 30 seconds of "+time(take.duration):"Recording · "+time(result.duration||take?.duration||0));
-  $("takeOverview").hidden=!result?.overview;
-  if(result?.overview){text("overallAssessment",result.overview.assessment);text("overallPriority",result.overview.priority);}
+  const measurement=measured.get(selected);
+  showOverview(result,measurement);
   $("momentHeading").hidden=true;
+  $("momentPicker").hidden=true;
+  $("feedbackJump").hidden=!result && !measurement;
+  text("feedbackJump","See feedback");
   const details=$("listeningDetails");details.replaceChildren();
   function row(label,value,spot,drill){
    const block=element("div","");block.append(element("dt",label),element("dd",value));
@@ -364,8 +466,34 @@
    }
    details.append(block);
   }
+  function renderMoments(list){
+   $("momentHeading").hidden=!list.length;
+   if(list.length)text("feedbackJump",`See feedback · ${list.length} ${list.length===1?"moment":"moments"}`);
+   text("momentHeading",list.length+(list.length===1?" moment to replay":" moments to replay"));
+   const ordered=list.sort((a,b)=>a[2].time-b[2].time);
+   const picker=$("momentPicker");
+   picker.hidden=ordered.length<2;
+   picker.replaceChildren(new Option("Jump to a moment…",""));
+   for(const [index,entry] of ordered.entries()){
+    row(...entry);
+    picker.add(new Option(time(entry[2].time)+" · "+entry[0],String(index)));
+   }
+   picker.onchange=()=>{
+    if(picker.value==="")return;
+    const block=details.children[Number(picker.value)];
+    block.scrollIntoView({block:"center",behavior:"smooth"});
+    block.querySelector("button.secondary")?.click();
+   };
+  }
   displayPlan(result,sample);
-  if(!result)return;
+  if(!result){
+   if(measurement && !measurement.quiet && !measurement.clipped){
+    const local=(measurement.spaces||[]).map(s=>["Longer pluck spacing",`There is a ${(s.gap_ms/1000).toFixed(2)} s gap between these attacks.`,s,"pulse"]);
+    replayExamples(measurement,local,entry=>local.push(entry));
+    renderMoments(local);
+   }
+   return;
+  }
   if(result.status==="insufficient"){
    row("Recording",result.message);if(result.exercise)row("Try this",result.exercise);return;
   }
@@ -397,15 +525,19 @@
   if(result.tone_marker && !moments.some(m=>Math.abs(m[2].time-result.tone_marker.time)<.09)){
    moments.push(["Tone",result.tone,result.tone_marker,"attack"]);
   }
-  if(result.spacing && (!moments.length || result.focus==="count_space") && !moments.some(m=>Math.abs(m[2].time-result.spacing.time)<.2)){
-   moments.push(["Pluck spacing","There’s a longer space here. Count through it and listen for the next note.",result.spacing,"pulse"]);
+  for(const s of result.spaces || (result.spacing?[result.spacing]:[])){
+   if(moments.some(m=>Math.abs(m[2].time-s.time)<.25))continue;
+   moments.push(["Longer pluck spacing",`There was ${(s.gap_ms/1000).toFixed(2)} s between these plucks, compared with a usual ${(s.typical_ms/1000).toFixed(2)} s. Count through the gap on replay.`,s,"pulse"]);
   }
-  $("momentHeading").hidden=!moments.length;
-  for(const entry of moments.sort((a,b)=>a[2].time-b[2].time))row(...entry);
+  const examples=(result.matched_bars || result.pluck_groups || !measurement)?result:measurement;
+  replayExamples(examples,moments,entry=>moments.push(entry));
+  renderMoments(moments);
   if(!result.overview && !result.spots?.length && result.reference==="romance")row("Melody",result.note_check);
   if(!result.tone_marker && !result.scratch && result.tone)row("Tone",result.tone);
   const focusDrills={pitch_transition:"transition",even_edge:"attack",steady_pulse:"pulse",clear_sustain:"sustain",change_key:"transition",join_notes:"transition",match_colour:"attack",contrast_colour:"attack",repeat_control:"voicing",voice_melody:"voicing"};
-  row("Try this",result.exercise);
+  const target=result.focus==="pitch_transition" && result.spots?.[0];
+  const tip=target?playPair([{note:target.previous},{note:target.expected}]):result.exercise;
+  row("Try this",tip);
   const focus=focusDrills[result.focus];
   if(focus && focus!==result.practice_plan?.id && !["pitch_transition","steady_pulse","clear_sustain"].includes(result.focus)){
    const button=element("button","Open exercise");button.className="text-button";button.onclick=()=>openAssignment(focus,{bpm:lessonBrief(style).bpm},result.spots?.[0]);details.lastChild.append(button);
@@ -425,11 +557,12 @@
   if(!connectedStudio() || !take || take.duration<2)return;
   const request=listeningMode()+(whole?"-full":""), key=listeningKey(id,request);
   const cached=cachedListening(key);
-  if((cached && (!manual || (cached.review_version===4 && cached.lesson_revision===(profile(style).revision||0))))||listeningQueue.some(job=>job.key===key)||listeningMessages.get(key)==="Your teacher is listening…")return;
+  if((cached && (!manual || (cached.review_version===5 && cached.lesson_revision===(profile(style).revision||0))))||listeningQueue.some(job=>job.key===key)||listeningMessages.get(key)==="Your teacher is listening…")return;
   listeningQueue.push({id,request,key,style});listeningMessages.set(key,"Waiting for AI review…");nextListening();
  }
  $("romanceScore").onchange=()=>{save("fretroom.matchRomance",$("romanceScore").checked?"yes":"no");renderReview();};
  $("connectStudio").onclick=()=>{native()?.enableWifiStudio?.();renderReview();};
+ $("feedbackJump").onclick=()=>$("feedback").scrollIntoView({block:"start",behavior:"smooth"});
  $("requestListening").onclick=()=>queueListening(selected,true);
  $("requestFullListening").onclick=()=>queueListening(selected,true,true);
  function renderReview(){
@@ -529,13 +662,15 @@
   if(e.onset){if(pitchSteps()){pitchWindow=performance.now();stablePitch=0;lastMidi=-1;}else guideProgress(e.count);$("pluckLight").classList.add("hit");clearTimeout(flashTimer);flashTimer=setTimeout(()=>$("pluckLight").classList.remove("hit"),90);}
   if(!e.ready){text("liveNumber","—");text("spread","—");text("guidance",e.sincePluck>2?"Play the pattern":"Listening…");return;}
   text("liveNumber",Math.round(e.tempo));text("spread",Math.round(e.spreadMs)+" ms");
-  const gap=60000/bpm/lessons[pattern].sub;
+  const gap=60000/bpm/subdivision();
   text("guidance",e.peak>.995?"Input too loud · move phone back":e.spreadMs>gap*.18?"Uneven spacing":e.tempo>bpm*1.06?"Faster than target":e.tempo<bpm*.94?"Slower than target":"Even spacing");
  }};
+ $("slowGuide").checked=get("fretroom.practice.onePerBeat","yes")==="yes";
+ $("slowGuide").onchange=()=>{save("fretroom.practice.onePerBeat",$("slowGuide").checked?"yes":"no");renderLesson();};
  $("pattern").onchange=()=>{pattern=$("pattern").value;assignedSteps=null;assignedCue="";renderLesson();};$("tempo").oninput=()=>{bpm=Number($("tempo").value);renderLesson();};
  for(const [id,delta] of [["slower",-5],["faster",5]])$(id).onclick=()=>{bpm=Math.max(30,Math.min(120,bpm+delta));renderLesson();};
  $("metronome").onchange = () => save("fretroom.click."+pattern, $("metronome").checked ? "on" : "off");
- $("hear").onclick=()=>start("example");$("start").onclick=()=>start("practice");$("stopExample").onclick=stop;$("stop").onclick=stop;
+ $("hear").onclick=()=>{const steps=assignedSteps||lessons[pattern].steps;if(steps)hearNotes(steps.map(s=>s.note));else start("example");};$("start").onclick=()=>start("practice");$("stopExample").onclick=stop;$("stop").onclick=stop;
  $("record").onclick=()=>mode==="record"?stop():start("record");$("tune").onclick=()=>mode==="tuner"?stop():start("tuner");
  for(const button of document.querySelectorAll("nav button"))button.onclick=()=>selectTab(button.dataset.tab);
  function chooseTake(id) {
@@ -547,7 +682,8 @@
   chooseTake("note-example");
   reveal("takeCard");
  };
- $("play").onclick=()=>native()?.play(selected,playing?-1:position,speed);
+ $("play").onclick=()=>{stopReference();native()?.play(selected,playing?-1:position,speed);};
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)stopReference();});
  $("seek").oninput=()=>{position=Number($("seek").value);text("playTime",time(position));};$("seek").onchange=()=>{seeking=false;native()?.seek(position);};$("seek").onpointerdown=()=>{seeking=true;};$("seek").onpointercancel=()=>{seeking=false;};
  $("speed").onclick=()=>{speed=speed===1?.75:1;text("speed",speed===1?"1×":"¾×");if(playing)native()?.play(selected,position,speed);};
  $("save").onclick=()=>native()?.save(selected);$("share").onclick=()=>native()?.shareTake(selected);
